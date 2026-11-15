@@ -677,6 +677,17 @@
   .uf-bm b { display:block; font-weight:400; font-size:14px; } .uf-bm span { font-size:12.5px; color:var(--muted); }
   .uf-bm-a { flex:none; display:inline-flex; align-items:center; height:42px; padding:0 16px; border-radius:12px; background:var(--sage-btn); color:#161514; text-decoration:none; font-size:13px; letter-spacing:.06em; cursor:grab; }
   #ufOut:has(.uf-bm) ~ #ufBm { display:none; }
+  .ow-f { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .ow-f select, .ow-f input, .ow-s input { width:100%; box-sizing:border-box; height:46px; padding:0 12px; border-radius:12px; border:1px solid var(--box); background:var(--surface); color:var(--ink); font:inherit; font-size:14px; }
+  .ow-f #owUnit { grid-column:1 / -1; } .ow-f input:disabled { opacity:.5; }
+  .ow-s { display:flex; gap:8px; margin-top:8px; } .ow-s .btn { width:auto; margin:0; padding:0 18px; height:46px; flex:none; }
+  .ow-h { font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:var(--sage); margin:18px 0 6px; }
+  .ow-r { display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--line); }
+  .ow-u { flex:none; min-width:56px; max-width:90px; font-size:15px; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ow-m { flex:1; min-width:0; } .ow-m b { display:block; font-weight:400; font-size:14px; } .ow-m span { display:block; font-size:12.5px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ow-a { flex:none; display:flex; gap:6px; } .ow-a .mini { width:auto; min-width:0; height:36px; padding:0 12px; font-size:10.5px; display:inline-flex; align-items:center; text-decoration:none; }
+  .ow-a .mini.pri { background:var(--sage-btn); border-color:var(--sage-btn); color:#161514; }
+  @media (max-width:520px) { .ow-r { flex-wrap:wrap; } .ow-a { width:100%; padding-left:68px; } .ow-a .mini { flex:1; justify-content:center; } }
+  body.desk .ow-f { grid-template-columns:1fr 1.4fr 180px; } body.desk .ow-f #owUnit { grid-column:auto; } body.desk #ownView { max-width:1100px; }
   .uf-more { display:flex; justify-content:space-between; align-items:center; width:100%; min-height:46px; margin:6px 0 8px; padding:0 14px; background:transparent; border:1px solid var(--box); border-radius:12px; color:var(--ink); font:inherit; font-size:14px; cursor:pointer; }
   .uf-more i { font-style:normal; color:var(--muted); transition:transform .15s; } .uf-more.open i { transform:rotate(90deg); }
   .uf-c { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:8px; } .uf-c.best { border-color:var(--sage); }
@@ -746,7 +757,7 @@
       <text x="295" y="118" text-anchor="middle" class="lg-big">S</text>
       <text x="180" y="152" text-anchor="middle" class="lg-small">SPECIALIST</text>
     </svg></div><span>ENGINE</span></div>
-  <div class="dn-tiles"><a id="dHome" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a id="dList" onclick="tab('list')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/></svg><span>Contacts</span></a><a id="dPipe" onclick="tab('pipe')"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Pipeline</span></a><a id="dLeads" onclick="tab('leads')"><svg viewBox="0 0 24 24"><path d="M3.5 13.5 6 5.5h12l2.5 8v5h-17z"/><path d="M3.5 13.5h5l1.3 2.2h4.4l1.3-2.2h5"/></svg><span>Leads</span><i id="dLeadCount"></i></a><a id="dInq" onclick="tab('inq')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>Inquiries</span></a><a id="dTodo" onclick="tab('todo')"><svg viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>To Do</span></a><a id="dTools" onclick="tab('tools')"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Tools</span></a><a id="dRes" onclick="tab('res')"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><span>Results</span></a></div>
+  <div class="dn-tiles"><a id="dHome" onclick="tab('home')"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a><a id="dList" onclick="tab('list')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/></svg><span>Contacts</span></a><a id="dPipe" onclick="tab('pipe')"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Pipeline</span></a><a id="dLeads" onclick="tab('leads')"><svg viewBox="0 0 24 24"><path d="M3.5 13.5 6 5.5h12l2.5 8v5h-17z"/><path d="M3.5 13.5h5l1.3 2.2h4.4l1.3-2.2h5"/></svg><span>Leads</span><i id="dLeadCount"></i></a><a id="dOwn" onclick="tab('own')"><svg viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.3 3.1-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.6c1.8.6 3 2.3 3.4 4.9"/></svg><span>All Owners</span></a><a id="dInq" onclick="tab('inq')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg><span>Inquiries</span></a><a id="dTodo" onclick="tab('todo')"><svg viewBox="0 0 24 24"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg><span>To Do</span></a><a id="dTools" onclick="tab('tools')"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Tools</span></a><a id="dRes" onclick="tab('res')"><svg viewBox="0 0 24 24"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><span>Results</span></a></div>
   <div class="dn-foot"><div class="dn-sent"><span id="dSent">– / –</span><button class="icon-btn" onclick="loadAll(true)" title="Reload from the tracker" aria-label="Refresh">↻</button></div>
     <div class="track"><i id="dCapBar"></i></div><div class="dn-note" id="dNote"></div>
     <label class="dn-opt"><input type="checkbox" onchange="$('desktop').checked=this.checked;$('desktop').onchange()" id="dDeskWA"> WhatsApp Desktop app</label></div>
@@ -806,6 +817,15 @@
     <div class="tbox" style="margin-bottom:6px"><textarea id="tdIn" rows="1" placeholder="Add a task (one per line)" oninput="tdGrow()" onkeydown="tdKey(event)"></textarea><button class="btn btn-solid" onclick="todoAdd()">Add</button></div>
     <div id="tdList"><div class="state">Loading…</div></div>
   </div>
+  <div id="ownView" style="display:none">
+    <div class="ow-f">
+      <select id="owArea" onchange="owArea=this.value;owCl='';owDraw()"></select>
+      <select id="owCl" onchange="owCl=this.value;owUnit='';$('owUnit').value='';$('owUnit').disabled=!owCl;owFetch()"></select>
+      <input id="owUnit" placeholder="Unit number" autocomplete="off" oninput="owUnit=this.value;clearTimeout(owT);owT=setTimeout(owFetch,350)">
+    </div>
+    <div class="ow-s"><input id="owQ" placeholder="Or search every area by owner name, phone or email" autocomplete="off" onkeydown="if(event.key==='Enter')owSearch()"><button class="btn btn-line" onclick="owSearch()">Search</button></div>
+    <div id="owOut"></div>
+  </div>
   <div id="inqView" style="display:none">
     <div class="inq-form">
       <div class="inq-two"><input id="inqClient" placeholder="Client name" autocomplete="off"><input id="inqPhone" placeholder="Phone (optional)" inputmode="tel" autocomplete="off"></div>
@@ -834,7 +854,7 @@
 
   <nav class="bnav" id="bnav"><div class="bnav-in"><button id="tList" class="on" onclick="tab('list')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/></svg><span>Contacts</span></button><button id="tPipe" onclick="tab('pipe')"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Pipeline</span></button><button id="tLeads" onclick="tab('leads')"><svg viewBox="0 0 24 24"><path d="M3.5 13.5 6 5.5h12l2.5 8v5h-17z"/><path d="M3.5 13.5h5l1.3 2.2h4.4l1.3-2.2h5"/></svg><span>Leads</span><span class="tcount" id="leadCount"></span></button><button id="tTools" onclick="tab('tools')"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>Tools</span></button><button id="tMore" onclick="toggleMore()"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></svg><span>More</span></button></div></nav>
   <div class="sheet-bg" id="moreBg" onclick="toggleMore(false)"></div>
-  <div class="sheet" id="moreSheet"><div class="grab"></div><button class="sheet-opt" id="tTodo" onclick="toggleMore(false);tab('todo')"><b>To Do</b><span>Your task list</span></button><button class="sheet-opt" id="tInq" onclick="toggleMore(false);tab('inq')"><b>Inquiries</b><span>Client requests · see matching villas</span></button><button class="sheet-opt" id="tRes" onclick="toggleMore(false);tab('res')"><b>Results</b><span>Contacted, replies, last 14 days</span></button><div class="sheet-foot" id="moreFoot"></div></div>
+  <div class="sheet" id="moreSheet"><div class="grab"></div><button class="sheet-opt" id="tTodo" onclick="toggleMore(false);tab('todo')"><b>To Do</b><span>Your task list</span></button><button class="sheet-opt" id="tOwn" onclick="toggleMore(false);tab('own')"><b>All Owners</b><span>Owner data for every area · filter by building and unit</span></button><button class="sheet-opt" id="tInq" onclick="toggleMore(false);tab('inq')"><b>Inquiries</b><span>Client requests · see matching villas</span></button><button class="sheet-opt" id="tRes" onclick="toggleMore(false);tab('res')"><b>Results</b><span>Contacted, replies, last 14 days</span></button><div class="sheet-foot" id="moreFoot"></div></div>
   <div class="sheet-bg" id="stepBg" onclick="closeSteps()"></div>
   <div class="sheet" id="stepSheet"></div>
   <div class="toast" id="toast"></div>
@@ -1666,9 +1686,10 @@
   /* ---------- Tabs ---------- */
   function tab(t) {
     mode = t; window.scrollTo(0, 0); document.body.classList.toggle('m-two', t === 'list' || t === 'pipe');
-    ['Home', 'List', 'Pipe', 'Leads', 'Inq', 'Todo', 'Tools', 'Res'].forEach(function (k) { $('d' + k).className = lc(k) === t ? 'on' : ''; });
+    ['Home', 'List', 'Pipe', 'Leads', 'Own', 'Inq', 'Todo', 'Tools', 'Res'].forEach(function (k) { $('d' + k).className = lc(k) === t ? 'on' : ''; });
     $('homeView').style.display = t === 'home' ? '' : 'none';
-    $('tMore').className = (t === 'todo' || t === 'res' || t === 'inq') ? 'on' : '';
+    $('tMore').className = (t === 'todo' || t === 'res' || t === 'inq' || t === 'own') ? 'on' : '';
+    $('tOwn').className = 'sheet-opt' + (t === 'own' ? ' on' : ''); $('ownView').style.display = t === 'own' ? '' : 'none';
     $('tInq').className = 'sheet-opt' + (t === 'inq' ? ' on' : ''); $('inqView').style.display = t === 'inq' ? '' : 'none';
     $('tList').className = t === 'list' ? 'on' : ''; $('tRes').className = 'sheet-opt' + (t === 'res' ? ' on' : '');
     $('tPipe').className = t === 'pipe' ? 'on' : ''; $('tTools').className = t === 'tools' ? 'on' : ''; $('tTodo').className = 'sheet-opt' + (t === 'todo' ? ' on' : '');
@@ -1680,11 +1701,11 @@
     $('pipeView').style.display = t === 'pipe' ? '' : 'none';
     $('listView').style.display = t === 'list' ? '' : 'none';
     $('resView').style.display = t === 'res' ? '' : 'none';
-    $('deskWrap').style.display = (t === 'res' || t === 'tools' || t === 'todo' || t === 'leads' || t === 'inq' || t === 'home' || isPhone || isDesk) ? 'none' : '';
+    $('deskWrap').style.display = (t === 'res' || t === 'tools' || t === 'todo' || t === 'leads' || t === 'inq' || t === 'home' || t === 'own' || isPhone || isDesk) ? 'none' : '';
     if (t === 'home') { drawHome(); return; }
     if (t === 'tools') { drawTools(); return; }
     if (t === 'todo') { loadTodos(); return; }
-    if (t === 'leads') { loadLeads(); return; } if (t === 'inq') { loadInq(); return; }
+    if (t === 'leads') { loadLeads(); return; } if (t === 'inq') { loadInq(); return; } if (t === 'own') { loadOwn(); return; }
     if (t === 'one') renderOne(); else if (t === 'list') drawList(); else if (t === 'pipe') drawPipeline(); else drawResults();
   }
 
@@ -1748,6 +1769,52 @@
   function homeTodo() {
     var v = $('hmTd').value.trim(); if (!v) return;
     $('tdIn').value = v; todoAdd(); drawHome(); setTimeout(function () { var x = $('hmTd'); if (x) x.focus(); }, 0);
+  }
+
+  /* ---------- All Owners: owner data for every area (separate "Oasis All Owners" sheet) ---------- */
+  var OWX = null, owArea = '', owCl = '', owUnit = '', owT = 0, owRes = null, owSeq = 0;
+  function loadOwn() {
+    if (OWX) { owDraw(); return; }
+    $('owOut').innerHTML = state('Loading areas…');
+    google.script.run.withSuccessHandler(function (x) { OWX = x; owDraw(); })
+      .withFailureHandler(function (e) { $('owOut').innerHTML = state('<b>Not loaded</b>' + esc(e.message || e)); }).getOwnerIndex();
+  }
+  function owDraw() {
+    if (!OWX) return;
+    var areas = []; OWX.list.forEach(function (x) { if (areas.indexOf(x.area) === -1) areas.push(x.area); }); areas.sort();
+    var cnt = function (a) { return OWX.list.filter(function (x) { return !a || x.area === a; }).reduce(function (t, x) { return t + x.n; }, 0); };
+    $('owArea').innerHTML = '<option value="">All areas · ' + OWX.total.toLocaleString('en-US') + ' owners</option>' + areas.map(function (a) {
+      return '<option' + (a === owArea ? ' selected' : '') + ' value="' + esc(a) + '">' + esc(a) + ' · ' + cnt(a).toLocaleString('en-US') + '</option>'; }).join('');
+    var bl = OWX.list.filter(function (x) { return !owArea || x.area === owArea; }).sort(function (a, b) { return a.cl.toLowerCase() < b.cl.toLowerCase() ? -1 : 1; });
+    $('owCl').innerHTML = '<option value="">Building or cluster · ' + bl.length + '</option>' + bl.map(function (x) {
+      return '<option' + (x.cl === owCl ? ' selected' : '') + ' value="' + esc(x.cl) + '">' + esc(x.cl) + (owArea ? '' : ' (' + esc(x.area) + ')') + ' · ' + x.n + '</option>'; }).join('');
+    $('owUnit').disabled = !owCl;
+    if (!owCl && !owRes) $('owOut').innerHTML = '<div class="list-note" style="text-align:left">Pick an area and a building or cluster, then type a unit number. Or search every area by name or phone.</div>';
+  }
+  function owFetch() {
+    if (!owCl) { owRes = null; owDraw(); return; }
+    var seq = ++owSeq; $('owOut').innerHTML = state('Loading owners…');
+    google.script.run.withSuccessHandler(function (r) { if (seq !== owSeq) return; owRes = r; owList(r, owCl + (owUnit ? ' · unit ' + owUnit : '')); })
+      .withFailureHandler(function (e) { if (seq === owSeq) $('owOut').innerHTML = state('<b>Not loaded</b>' + esc(e.message || e)); }).getOwners(owCl, owUnit);
+  }
+  function owSearch() {
+    var q = $('owQ').value.trim(); if (q.length < 3) { toast('Type at least 3 letters or digits'); return; }
+    var seq = ++owSeq; $('owOut').innerHTML = state('Searching all owners…');
+    google.script.run.withSuccessHandler(function (r) { if (seq !== owSeq) return; owRes = r; owList(r, '“' + q + '”', true); })
+      .withFailureHandler(function (e) { if (seq === owSeq) $('owOut').innerHTML = state('<b>Not done</b>' + esc(e.message || e)); }).searchOwners(q);
+  }
+  function owList(r, label, wide) {
+    if (!r.rows.length) { $('owOut').innerHTML = state('<b>No owners found</b>' + esc(label)); return; }
+    var h = '<div class="ow-h">' + r.rows.length.toLocaleString('en-US') + (r.more ? '+' : '') + ' owner' + (r.rows.length === 1 ? '' : 's') + ' · ' + esc(label) + '</div>';
+    h += r.rows.map(function (o) {
+      var num = o.wa ? '+' + o.wa : o.ph;
+      return '<div class="ow-r"><div class="ow-u">' + esc(o.u || '—') + '</div><div class="ow-m"><b>' + esc(o.n || 'No name') + '</b><span>' +
+        esc([wide || !owCl ? o.cl + ' · ' + o.area : '', num, o.e].filter(Boolean).join(' · ')) + '</span></div><div class="ow-a">' +
+        (o.wa ? '<a class="mini pri" href="' + esc(waUrl(o.wa, '')) + '" target="_blank" rel="noopener">WhatsApp</a><a class="mini" href="tel:+' + esc(o.wa) + '">Call</a>' : '') +
+        (o.e ? '<a class="mini" href="mailto:' + esc(o.e) + '">Email</a>' : '') + '</div></div>';
+    }).join('');
+    if (r.more) h += '<div class="list-note">Showing the first ' + r.rows.length + '. Narrow it down with a unit number or a fuller name.</div>';
+    $('owOut').innerHTML = h;
   }
 
   /* ---------- Inquiries: client requests, with matching villas from the bot search ---------- */
