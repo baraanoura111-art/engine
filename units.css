@@ -174,4 +174,4 @@ body.desk #mpSL { bottom:16px; }
 .rt-read { font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--sage); border:1px solid var(--box); border-radius:12px; padding:6px 10px; cursor:pointer; white-space:nowrap; }
 .rt-read:hover { border-color:var(--sage); } .rt-read.busy { color:var(--muted); }
 .rt-lr { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; margin-top:10px; }
-.rt-lr .ux-l { margin:0 0 4px; } .rt-lr .rt-read { margin-bottom:4px; }
+.rt-lr .ux-l { margin:0 0 4px; } .rt-lr0 { margin-top:0; height:34px; } .rt-lr .rt-read { margin-bottom:4px; }

@@ -16,18 +16,24 @@
     ownerName: 'fill_2', lessorName: 'fill_3', ownerEid: 'fill_4', ownerLic: 'fill_5', ownerAuth: 'fill_6', ownerEmail: 'fill_7', ownerMob: 'fill_8',
     tenName: 'fill_9', tenEid: 'fill_10', tenLic: 'fill_11', tenAuth: 'fill_12', tenEmail: 'fill_13', tenMob: 'fill_14',
     type: 'fill_19', area: 'fill_20', location: 'fill_21', dewa: 'fill_22',
-    start: 'fill_25', end: 'Text4', period: 'fill_23', value: 'fill_26', deposit: 'fill_27', payment: 'fill_28',
+    start: 'fill_25', end: 'Text4', period: 'fill_23', deposit: 'fill_27', payment: 'fill_28',
     extra: 'Text5', addendum: 'Text7'
   };
+  /* Boxes whose names don't say which label they sit beside: found by reading the labels on his template (pdf.js). */
+  var LABELS = { plot: /\bplot\b/i, makani: /makani/i, building: /building/i, propno: /property\s*no|no\.?\s*property/i,
+    value: /contract\s*value|value\s*contract/i, rent: /annual\s*rent|rent\s*annual/i,
+    type: /property\s*type|type\s*property/i, dewa: /premises|dewa/i };
+  var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 
   function blank() {
     var d = new Date();
-    return { no: 'AXC-', date: iso(d), start: '', end: '', endSet: false,
+    return { no: 'AXC-', date: iso(d), start: '', end: '', endMode: 'year',
       ownerName: '', ownerEid: '', ownerMob: '', ownerEmail: '', tenName: '', tenEid: '', tenMob: '', tenEmail: '',
-      cl: '', u: '', type: '', area: '', location: '', dewa: '',
-      value: '', dep: '5', depCustom: '', pay: 'Cheques', cheques: '4', extra: '' };
+      cl: '', u: '', building: '', propno: '', plot: '', type: '', area: '', location: '', dewa: '',
+      rent: '', dep: '5', depCustom: '', pay: 'Cheques', cheques: '4', extra: '' };
   }
   function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function nice(s) { if (!s) return ''; var p = s.split('-'); return +p[2] + ' ' + MON[+p[1] - 1] + ' ' + p[0]; }
   function dmy(s) { if (!s) return ''; var p = s.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }
   function int(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function num(v) { var t = String(v || '').trim().toUpperCase().replace(/,/g, ''), m = parseFloat(t.replace(/[^0-9.]/g, '')); if (isNaN(m)) return 0; if (/M$/.test(t)) m *= 1e6; else if (/K$/.test(t)) m *= 1e3; return m; }
@@ -45,9 +51,17 @@
     var days = Math.round((e - s) / 864e5); return days + ' DAYS';
   }
   function deposit() {
-    var v = num(F.value);
+    var v = num(F.rent);
     if (F.dep === 'custom') return num(F.depCustom);
     return v ? v * (+F.dep) / 100 : 0;
+  }
+  function contractValue() {
+    var r = num(F.rent); if (!r || !F.start || !F.end) return r;
+    var s = new Date(F.start + 'T00:00:00'), e = new Date(F.end + 'T00:00:00'); e.setDate(e.getDate() + 1);
+    var m = (e.getFullYear() - s.getFullYear()) * 12 + e.getMonth() - s.getMonth();
+    var whole = new Date(s); whole.setMonth(whole.getMonth() + m);
+    if (+whole === +e && m > 0) return r * m / 12;
+    return r * Math.round((e - s) / 864e5) / 365;
   }
   function payText() {
     var n = parseInt(F.cheques, 10) || 1;
@@ -81,6 +95,68 @@
     });
   }
 
+  function pdfjs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    return new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js';
+      s.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(window.pdfjsLib); };
+      s.onerror = function () { no(new Error('pdf.js did not load')); }; document.head.appendChild(s);
+    });
+  }
+  /* For each label, the fill-in box on the same line just to its right (or just under it). Words of a label can be
+     separate text pieces, so pieces on one line are joined first. Trusted only if it also finds the boxes we already know. */
+  function locate(buf) {
+    return pdfjs().then(function (P) { return P.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise; }).then(function (doc) {
+      var out = {}, jobs = [];
+      for (var n = 1; n <= Math.min(doc.numPages, 2); n++) jobs.push(doc.getPage(n).then(function (pg) {
+        return Promise.all([pg.getTextContent(), pg.getAnnotations()]).then(function (r) {
+          var boxes = r[1].filter(function (a) { return a.fieldName && a.rect && a.fieldType === 'Tx'; });
+          var items = r[0].items.filter(function (i) { return i.str && i.str.trim(); }).map(function (i) {
+            return { s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || 8 };
+          });
+          var lines = [];
+          items.sort(function (p, q) { return q.y - p.y || p.x - q.x; }).forEach(function (it) {
+            var L = lines.filter(function (l) { return Math.abs(l.y - it.y) < 2.5; })[0];
+            if (!L) { L = { y: it.y, h: it.h, its: [] }; lines.push(L); } L.its.push(it);
+          });
+          lines.forEach(function (L) {
+            L.its.sort(function (p, q) { return p.x - q.x; });
+            var str = '', pos = [];
+            L.its.forEach(function (it) { pos.push([str.length, str.length + it.s.length, it]); str += it.s + ' '; });
+            Object.keys(LABELS).forEach(function (k) {
+              if (out[k]) return;
+              var re = new RegExp(LABELS[k].source, 'ig'), m;
+              while (!out[k] && (m = re.exec(str))) {
+                var a = m.index, z = a + m[0].length, used = pos.filter(function (p) { return p[0] < z && p[1] > a; }).map(function (p) { return p[2]; });
+                if (!used.length) continue;
+                var x0 = Math.min.apply(null, used.map(function (u) { return u.x; })), x1 = Math.max.apply(null, used.map(function (u) { return u.x + u.w; }));
+                var best = null, bd = 1e9;
+                boxes.forEach(function (b) {
+                  var cy = (b.rect[1] + b.rect[3]) / 2, bh = b.rect[3] - b.rect[1], d = 1e9;
+                  if (Math.abs(cy - (L.y + L.h / 3)) <= Math.max(9, bh / 2 + 3) && b.rect[2] > x1) d = Math.max(0, b.rect[0] - x1);
+                  else if (b.rect[3] <= L.y + 2 && b.rect[3] >= L.y - 24 && b.rect[0] <= x1 && b.rect[2] >= x0) d = 400 + (L.y - b.rect[3]);
+                  if (d < bd) { bd = d; best = b.fieldName; }
+                });
+                if (best) out[k] = best;
+              }
+            });
+          });
+        });
+      }));
+      return Promise.all(jobs).then(function () {
+        if (out.type !== MAP.type || (out.dewa && out.dewa !== MAP.dewa)) return null;
+        delete out.type; delete out.dewa;
+        var seen = {}; Object.keys(out).forEach(function (k) { var f = out[k]; if (seen[f]) { delete out[seen[f]]; delete out[k]; } else seen[f] = k; });
+        return out;
+      });
+    }).catch(function () { return null; });
+  }
+  function located() {
+    if (!TPL) return Promise.resolve(null);
+    if (TPL.loc !== undefined) return Promise.resolve(TPL.loc);
+    return locate(TPL.buf).then(function (l) { TPL.loc = l; tplPut(TPL).catch(function () { }); return l; });
+  }
+
   window.rtTpl = function (inp) {
     var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
     if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) { toast('Pick the contract PDF'); return; }
@@ -90,7 +166,7 @@
         var hit = Object.keys(MAP).filter(function (k) { return names.indexOf(MAP[k]) >= 0; }).length;
         if (hit < 10) throw new Error('This PDF does not have the contract\'s fill-in boxes. Upload the blank one (Tenancy Contract - Option 1).');
         TPL = { name: f.name, buf: buf, at: Date.now() };
-        return tplPut(TPL);
+        return locate(buf).then(function (l) { TPL.loc = l; return tplPut(TPL); });
       });
     }).then(function () { toast('✓ Template saved on this device'); OUT = null; rtDraw(); })
       .catch(function (e) { toast((e && e.message) || 'That PDF could not be read'); });
@@ -110,8 +186,10 @@
 
     h += sec('Contract') +
       '<div class="ux-two"><div><label class="ux-l">Contract no.</label>' + inp('no', 'AXC-1392') + '</div><div><label class="ux-l">Contract date</label>' + inp('date', '', 'date') + '</div></div>' +
-      '<div class="ux-two"><div><label class="ux-l">Start</label>' + inp('start', '', 'date') + '</div><div><label class="ux-l">End</label>' + inp('end', '', 'date') + '</div></div>' +
-      '<div class="rt-hint">' + (F.start && F.end ? 'Period: ' + esc(period(F.start, F.end)) : 'The end date fills itself one year after the start.') + '</div>';
+      '<label class="ux-l">Contract start date</label>' + inp('start', '', 'date') +
+      '<label class="ux-l">Contract end date</label><div class="dl-chips">' + chip('endMode', 'year', '1 year') + chip('endMode', 'custom', 'Custom end date') + '</div>' +
+      (F.endMode === 'custom' ? inp('end', '', 'date', 'ux-in') : '') +
+      '<div class="rt-hint">' + (F.start && F.end ? 'Ends ' + esc(nice(F.end)) + ' · ' + esc(period(F.start, F.end)) : F.endMode === 'custom' ? 'Pick the end date.' : 'Ends one year after the start, on the day before (like 15 Dec to 14 Dec).') + '</div>';
 
     h += secR('Owner', readBtn('owner', 'Read Emirates ID') + readBtn('deed', 'Read title deed')) + inp('ownerName', 'Owner name', 'text', 'ux-in') +
       '<div class="ux-two">' + inp('ownerEid', 'Emirates ID 784-…', 'text', '', 'numeric') + inp('ownerMob', 'Mobile +971…', 'tel') + '</div>' + inp('ownerEmail', 'Email', 'email', 'ux-in');
@@ -122,16 +200,19 @@
     h += sec('Property') +
       '<div class="ux-find rt-find"><select onchange="rtSet(\'cl\',this.value);rtVilla()"><option value="">Cluster</option>' + cls.map(function (c) { return '<option' + (c === F.cl ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
       '<input placeholder="Villa no." inputmode="numeric" value="' + q(F.u) + '" oninput="rtSet(\'u\',this.value)" onchange="rtVilla()"></div>' +
-      '<div class="ux-two"><div><label class="ux-l">Property type</label>' + inp('type', 'Villa - 4 Bed') + '</div><div><label class="ux-l">Area</label>' + inp('area', '251.93 Sq.M') + '</div></div>' +
-      '<label class="ux-l">Location</label>' + inp('location', 'The Oasis - Palmiera 1, Villa 17') +
+      '<label class="ux-l">Building name</label>' + inp('building', 'Palmiera 1, The Oasis') +
+      '<div class="ux-two"><div><div class="rt-lr rt-lr0"><label class="ux-l">Property no.</label></div>' + inp('propno', 'Villa no.') + '</div><div><div class="rt-lr rt-lr0"><label class="ux-l">Plot no.</label>' + readBtn('deed', 'Read deed') + '</div>' + inp('plot', 'From the title deed') + '</div></div>' +
+      '<div class="ux-two"><div><label class="ux-l">Property type</label>' + inp('type', 'Villa - 4 Bed') + '</div><div><label class="ux-l">Property area</label>' + inp('area', '542.87 Sq.M') + '</div></div>' +
+      '<label class="ux-l">Location</label>' + inp('location', 'The Oasis, Dubai') +
       '<div class="rt-lr"><label class="ux-l">DEWA premise no.</label>' + readBtn('dewa', 'Read DEWA bill') + '</div>' + inp('dewa', '9 digits on the DEWA bill', 'text', '', 'numeric');
 
     h += sec('Payment') +
-      '<label class="ux-l">Contract value (annual rent)</label>' + inp('value', 'AED, e.g. 450,000', 'text', '', 'decimal') +
+      '<label class="ux-l">Annual rent</label>' + inp('rent', 'AED, e.g. 450,000', 'text', '', 'decimal') +
+      (num(F.rent) && F.start && F.end && Math.round(contractValue()) !== Math.round(num(F.rent)) ? '<div class="rt-hint">Contract value for ' + esc(period(F.start, F.end).toLowerCase()) + ': AED ' + int(contractValue()) + '</div>' : '') +
       '<label class="ux-l">Security deposit</label><div class="dl-chips">' +
         chip('dep', '5', '5%') + chip('dep', '10', '10%') + chip('dep', 'custom', 'Custom') + '</div>' +
       (F.dep === 'custom' ? inp('depCustom', 'Deposit in AED', 'text', 'ux-in', 'decimal') : '') +
-      '<div class="rt-hint">' + (dep ? 'Deposit: AED ' + int(dep) : 'Type the contract value to work out the deposit.') + '</div>' +
+      '<div class="rt-hint">' + (dep ? 'Deposit: AED ' + int(dep) : 'Type the annual rent to work out the deposit.') + '</div>' +
       '<label class="ux-l">Mode of payment</label><div class="dl-chips">' + chip('pay', 'Cheques', 'Cheques') + chip('pay', 'Bank transfer', 'Bank transfer') + chip('pay', 'Cash', 'Cash') + '</div>' +
       '<label class="ux-l">' + (F.pay === 'Cheques' ? 'Number of cheques' : 'Number of payments') + '</label><div class="dl-chips">' +
         ['1', '2', '4', '6', '12'].map(function (n) { return chip('cheques', n, n); }).join('') + '</div>' +
@@ -155,15 +236,16 @@
   function chip(k, val, label) { return '<button class="chip2' + (F[k] === val ? ' on' : '') + '" onclick="rtSet(\'' + k + '\',\'' + val + '\',1)">' + label + '</button>'; }
   function missing() {
     var m = [];
-    [['ownerName', 'owner name'], ['tenName', 'tenant name'], ['tenEid', 'tenant Emirates ID'], ['start', 'start date'], ['value', 'contract value'], ['dewa', 'DEWA premise no.']].forEach(function (x) { if (!String(F[x[0]] || '').trim()) m.push(x[1]); });
+    [['ownerName', 'owner name'], ['tenName', 'tenant name'], ['tenEid', 'tenant Emirates ID'], ['start', 'start date'], ['rent', 'annual rent'], ['dewa', 'DEWA premise no.']].forEach(function (x) { if (!String(F[x[0]] || '').trim()) m.push(x[1]); });
     return m;
   }
 
   /* Typing keeps focus; a full redraw only on change (blur), chip taps and dates. */
   window.rtSet = function (k, v, redraw) {
     F[k] = v; OUT = null;
-    if (k === 'start' && v && (!F.end || !F.endSet)) F.end = autoEnd(v);
-    if (k === 'end') F.endSet = !!v;
+    if (k === 'start' && F.endMode === 'year') F.end = autoEnd(v);
+    if (k === 'endMode' && v === 'year') F.end = autoEnd(F.start);
+    if (k === 'endMode' && v === 'custom' && !F.end) F.end = autoEnd(F.start);
     if (k === 'ownerEid' || k === 'tenEid') { if (redraw) F[k] = fmtEid(v); }
     if (k === 'ownerMob' || k === 'tenMob') { if (redraw) F[k] = fmtMob(v); }
     if (redraw || k === 'start' || k === 'end') { var y = window.scrollY; rtDraw(); window.scrollTo(0, y); }
@@ -173,10 +255,12 @@
     var s = {}; U.forEach(function (u) { if (u.cl) s[u.cl] = 1; }); return Object.keys(s);
   }
   window.rtVilla = function () {
-    var U = window.UXB && UXB.full(); if (!U || !F.cl || !F.u) return;
+    var U = window.UXB && UXB.full();
+    if (F.cl && !F.u) { F.building = F.cl + ', The Oasis'; OUT = null; var y0 = window.scrollY; rtDraw(); window.scrollTo(0, y0); return; }
+    if (!U || !F.cl || !F.u) return;
     var u = U.filter(function (x) { return x.cl === F.cl && String(x.u).trim() === String(F.u).trim(); })[0];
     var word = /lavita/i.test(F.cl) ? 'Mansion' : 'Villa';
-    F.location = 'The Oasis - ' + F.cl + ', ' + word + ' ' + F.u;
+    F.building = F.cl + ', The Oasis'; F.propno = String(F.u).trim(); if (!F.location) F.location = 'The Oasis, Dubai';
     if (u) {
       if (u.beds) F.type = word + ' - ' + u.beds + ' Bed';
       else if (!F.type) F.type = word;
@@ -195,7 +279,8 @@
       tenName: F.tenName.trim(), tenEid: fmtEid(F.tenEid), tenLic: 'N/A', tenAuth: 'N/A', tenEmail: F.tenEmail.trim(), tenMob: fmtMob(F.tenMob),
       type: F.type.trim(), area: F.area.trim(), location: F.location.trim(), dewa: F.dewa.trim(),
       start: dmy(F.start), end: dmy(F.end), period: period(F.start, F.end),
-      value: num(F.value) ? 'AED ' + int(num(F.value)) : '', deposit: dep ? 'AED ' + int(dep) : '', payment: payText(),
+      rent: num(F.rent) ? 'AED ' + int(num(F.rent)) : '', value: contractValue() ? 'AED ' + int(contractValue()) : '',
+      building: F.building.trim(), propno: F.propno.trim(), plot: F.plot.trim(), deposit: dep ? 'AED ' + int(dep) : '', payment: payText(),
       extra: F.extra.trim()
     };
   }
@@ -215,16 +300,20 @@
     var miss = missing();
     if (miss.length && !confirm('Still empty: ' + miss.join(', ') + '.\nMake the PDF anyway?')) return;
     BUSY = true; OUT = null; rtDraw();
-    var V = values();
-    lib().then(function (L) {
+    var V = values(), LOC = null;
+    located().then(function (l) { LOC = l; return lib(); }).then(function (L) {
       return L.PDFDocument.load(TPL.buf.slice(0)).then(function (doc) {
         var form = doc.getForm();
+        /* label-found boxes; if the labels could not be read, only the annual rent goes in fill_26, as on his past contracts */
+        var M2 = LOC || { rent: 'fill_26' }, taken = {};
+        Object.keys(M2).forEach(function (k) { taken[M2[k]] = 1; });
         Object.keys(MAP).forEach(function (k) {
-          if (k === 'addendum') return;
+          if (k === 'addendum' || taken[MAP[k]]) return;
           var f; try { f = form.getTextField(MAP[k]); } catch (e) { return; }
           if (V[k] == null || V[k] === '') return;
           try { f.setText(V[k]); } catch (e) { }
         });
+        Object.keys(M2).forEach(function (k) { if (k === 'makani' || !V[k]) return; try { form.getTextField(M2[k]).setText(V[k]); } catch (e) { } });
         if (V.extra) { try { form.getTextField(MAP.extra).setText(V.extra); } catch (e) { } }
         else if (V.no) { try { var x = form.getTextField(MAP.extra); if (!x.getText()) x.setText('The Addendum attached is an integral part of Tenancy Contract ' + V.no); } catch (e) { } }
         try { var a = form.getTextField(MAP.addendum); a.setText(addendum(a.getText() || '', V)); } catch (e) { }
@@ -278,6 +367,8 @@
   function readDeed(t) {
     var out = {}, L = lines(t);
     for (var i = 0; i < L.length; i++) {
+      var pl = L[i].match(/plot\s*(?:no\.?|number|#)?\s*[:.]?\s*([0-9][0-9\-\/]{0,14}[0-9])/i);
+      if (pl && !out.plot) out.plot = pl[1];
       var m = L[i].match(/owner(?:s|\(s\))?\s*(?:name)?\s*[:.]?\s*([A-Za-z].*)$/i);
       if (m && !out.name) { var v = cleanName(m[1].replace(/\(.*$/, '')); if (v.split(' ').length >= 2) out.name = v; }
       var a = L[i].match(/area[^0-9]{0,25}([\d,]+\.?\d*)\s*(sq\.?\s*m|square\s*met|m2|sqm)?/i);
@@ -293,7 +384,7 @@
       function put(k, v, label) { if (v) { F[k] = v; got.push(label); } else miss.push(label); }
       if (kind === 'owner' || kind === 'tenant') { var e = readEid(t), pre = kind === 'owner' ? 'owner' : 'ten'; put(pre + 'Name', e.name, 'name'); put(pre + 'Eid', e.eid, 'ID number'); }
       else if (kind === 'dewa') { put('dewa', readDewa(t).dewa, 'premise number'); }
-      else if (kind === 'deed') { var d = readDeed(t); put('ownerName', d.name, 'owner name'); put('area', d.area, 'area'); }
+      else if (kind === 'deed') { var d = readDeed(t); put('plot', d.plot, 'plot no.'); put('ownerName', d.name, 'owner name'); put('area', d.area, 'area'); }
       OUT = null; READING = ''; rtDraw();
       toast(got.length ? '✓ Filled ' + got.join(' and ') + (miss.length ? '. Could not read the ' + miss.join(' and ') : '') + '. Check them before making the contract.'
                        : 'Could not read the ' + miss.join(' and ') + '. A sharper, straight photo helps, or type it in.');
@@ -303,5 +394,5 @@
     return '<label class="rt-read' + (READING === kind ? ' busy' : '') + '">' + (READING === kind ? 'Reading…' : label) +
       '<input type="file" accept="image/*" onchange="rtRead(\'' + kind + '\',this)" hidden' + (READING ? ' disabled' : '') + '></label>';
   }
-  window.OasisRental = { readEid: readEid, readDewa: readDewa, readDeed: readDeed, period: period, autoEnd: autoEnd, addendum: addendum, fmtEid: fmtEid, fmtMob: fmtMob, MAP: MAP };
+  window.OasisRental = { locate: locate, contractValue: function () { return contractValue(); }, readEid: readEid, readDewa: readDewa, readDeed: readDeed, period: period, autoEnd: autoEnd, addendum: addendum, fmtEid: fmtEid, fmtMob: fmtMob, MAP: MAP };
 })();
