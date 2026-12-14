@@ -32,9 +32,9 @@ window.askShow = function (v, op) {
     ['cm_tierra', 'Address Villas Tierra'], ['cm_ostra', 'Palace Villas Ostra']];
   var ZOOMS = [1, 1.5, 2.25, 3.4, 5];
   var cur = null, zi = null, show = { sale: true, distress: true, all: false }, sel = null, AV = [], ALL = [];
-  var PK = [], pickMode = false, SL = null;   // shortlist: picked villa keys (in order), select mode, the made PDF
-  try { var s = JSON.parse(localStorage.getItem('mpPrefs') || '{}'); if (s.cur) cur = s.cur; if (s.show) show = s.show; } catch (e) {}
-  function save() { try { localStorage.setItem('mpPrefs', JSON.stringify({ cur: cur, show: show })); } catch (e) {} }
+  var PK = [], pickMode = false, SL = null, FL = { b: [], sy: [], o: [] }, fOpen = false;   // shortlist: picked villa keys (in order), select mode, the made PDF
+  try { var s = JSON.parse(localStorage.getItem('mpPrefs') || '{}'); if (s.cur) cur = s.cur; if (s.show) show = s.show; if (s.fl) FL = s.fl; } catch (e) {}
+  function save() { try { localStorage.setItem('mpPrefs', JSON.stringify({ cur: cur, show: show, fl: FL })); } catch (e) {} }
 
   function key(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(villas?|the|address|palace)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   var IDOF = {}; MAPS.forEach(function (m) { IDOF[key(m[1])] = m[0]; });
@@ -46,10 +46,24 @@ window.askShow = function (v, op) {
   function askVal(g) { return askValue(g.ask, g.rows[0].op); }
 
   // every tracker villa, with its map and status
+  function fv(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, ' '); }
+  function fit(x) { return ['b', 'sy', 'o'].every(function (k) { return !FL[k].length || FL[k].indexOf(x.f[k]) !== -1; }); }
+  function vals(k) {
+    var a = uniq(ALL.filter(function (x) { return x.id === cur && x.f[k]; }).map(function (x) { return x.f[k]; }));
+    FL[k].forEach(function (v) { if (a.indexOf(v) === -1) a.push(v); });
+    return a.sort(function (p, q) { var n = parseFloat(p) - parseFloat(q); return isNaN(n) || !n ? p.localeCompare(q) : n; });
+  }
+  function fChips(k, label) {
+    var a = vals(k); if (!a.length) return '';
+    return '<div class="mp-fg"><div class="mp-fl">' + label + '</div><div class="mp-fc">' + a.map(function (v) {
+      return '<button class="mp-f' + (FL[k].indexOf(v) !== -1 ? ' on' : '') + '" onclick="mpFl(\'' + k + '\',\'' + esc(v).replace(/'/g, "\\'") + '\')">' + esc(v) + '</button>';
+    }).join('') + '</div></div>';
+  }
   function units() {
     return (G || []).concat(GD || []).map(function (g) {
       var o = g.rows[0], id = IDOF[key(o.cl)] || '', P = id && window.OASIS_MAPPOS && OASIS_MAPPOS[id];
-      return { g: g, o: o, cl: o.cl, u: String(o.u), id: id, k: kind(g.st), pos: P ? P.u[String(o.u)] || null : null };
+      return { g: g, o: o, cl: o.cl, u: String(o.u), id: id, k: kind(g.st), pos: P ? P.u[String(o.u)] || null : null,
+        f: { b: fv(o.b), sy: fv(o.sy), o: fv(o.o) } };
     });
   }
 
@@ -58,7 +72,7 @@ window.askShow = function (v, op) {
     if (!O || !O.length) { v.innerHTML = '<div class="list-note">Loading the tracker…</div>'; return; }
     var old = $('mpStage'), keep = old && old.getAttribute('data-id') === cur ? [old.scrollLeft, old.scrollTop] : null;
     ALL = units();
-    var cnt = {}; ALL.forEach(function (x) { if (x.k) { cnt[x.id || 'none'] = cnt[x.id || 'none'] || { sale: 0, distress: 0 }; cnt[x.id || 'none'][x.k]++; } });
+    var cnt = {}; ALL.forEach(function (x) { if (x.k && fit(x)) { cnt[x.id || 'none'] = cnt[x.id || 'none'] || { sale: 0, distress: 0 }; cnt[x.id || 'none'][x.k]++; } });
     if (!cur) { var best = MAPS.slice().sort(function (a, b) { return tot(b[0]) - tot(a[0]); })[0]; cur = best[0]; }
     function tot(id) { var c = cnt[id]; return c ? c.sale + c.distress : 0; }
     var nS = 0, nD = 0; ALL.forEach(function (x) { if (x.k === 'sale') nS++; else if (x.k === 'distress') nD++; });
@@ -66,10 +80,13 @@ window.askShow = function (v, op) {
     var name = MAPS.filter(function (m) { return m[0] === cur; })[0][1];
     v.innerHTML =
       '<div class="mp-sum"><b>' + (nS + nD) + '</b> villas for sale in the tracker · ' + nS + ' Sale · ' + nD + ' Distress</div>' +
-      '<div class="mp-cls">' + MAPS.map(function (m) {
-        var c = cnt[m[0]], n = c ? c.sale + c.distress : 0;
-        return '<button class="mp-cl' + (m[0] === cur ? ' on' : '') + (n ? '' : ' none') + '" onclick="mpCl(\'' + m[0] + '\')">' + esc(m[1]) + '<i>' + n + '</i></button>';
-      }).join('') + '</div>' +
+      '<div class="mp-fx' + (fOpen ? ' open' : '') + '"><button class="mp-fh" onclick="mpFOpen()"><span class="mp-fhl">Filter</span><span class="mp-fhs">' +
+        esc([name].concat(FL.b.length ? [FL.b.join(', ') + ' BR'] : [], FL.sy, FL.o).join(' · ')) + '</span><i>' + (fOpen ? '−' : '+') + '</i></button>' +
+      (fOpen ? '<div class="mp-fp"><div class="mp-fg"><div class="mp-fl">Cluster</div><div class="mp-fc">' + MAPS.map(function (m) {
+          var c = cnt[m[0]], n = c ? c.sale + c.distress : 0;
+          return '<button class="mp-f' + (m[0] === cur ? ' on' : '') + (n ? '' : ' none') + '" onclick="mpCl(\'' + m[0] + '\')">' + esc(m[1]) + ' · ' + n + '</button>';
+        }).join('') + '</div></div>' + fChips('b', 'Beds') + fChips('sy', 'Style') + fChips('o', 'Orientation') +
+        (FL.b.length || FL.sy.length || FL.o.length ? '<a class="ux-link mp-fclr" onclick="mpFClear()">Clear filters</a>' : '') + '</div>' : '') + '</div>' +
       (noMap.length ? '<div class="mp-note">' + noMap.length + ' for sale in clusters with no map yet (' + esc(uniq(noMap.map(function (x) { return x.cl; })).join(', ')) + '). They are in the list below the map.</div>' : '') +
       '<div class="mp-bar"><div class="mp-flt">' +
         chip('sale', 'Sale', cnt[cur] ? cnt[cur].sale : 0) + chip('distress', 'Distress', cnt[cur] ? cnt[cur].distress : 0) +
@@ -82,13 +99,11 @@ window.askShow = function (v, op) {
     if (zi === null) zi = $('mpStage').clientWidth < 600 ? 2 : 0;
     setZoom(zi, true); if (keep) { $('mpStage').scrollLeft = keep[0]; $('mpStage').scrollTop = keep[1]; }
     pins(); list(); card(); slBar(); drag();
-    var on = v.querySelector('.mp-cl.on'), row = v.querySelector('.mp-cls');
-    if (on && row && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.clientWidth / 2 + on.offsetWidth / 2;
   };
   function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
   function chip(k, t, n) { return '<button class="mp-f ' + k + (show[k] ? ' on' : '') + '" onclick="mpShow(\'' + k + '\')"><span class="mp-dot ' + k + '"></span>' + t + ' · ' + n + '</button>'; }
 
-  function visible(x) { return x.id === cur && x.pos && ((x.k && show[x.k]) || show.all); }
+  function visible(x) { return x.id === cur && x.pos && fit(x) && ((x.k && show[x.k]) || show.all); }
   function pins() {
     var P = OASIS_MAPPOS[cur], box = $('mpPins'); if (!P || !box) return;
     AV = ALL.filter(visible).sort(function (a, b) { return (a.k ? 1 : 0) - (b.k ? 1 : 0); });   // for-sale pins on top
@@ -101,9 +116,9 @@ window.askShow = function (v, op) {
   }
   function list() {
     var box = $('mpList'); if (!box) return;
-    var L = ALL.filter(function (x) { return x.k && show[x.k] && x.id === cur; })
+    var L = ALL.filter(function (x) { return x.k && show[x.k] && x.id === cur && fit(x); })
       .sort(function (a, b) { return (askVal(a.g) || 9e12) - (askVal(b.g) || 9e12); });
-    var other = ALL.filter(function (x) { return x.k && !x.id && show[x.k]; });
+    var other = ALL.filter(function (x) { return x.k && !x.id && show[x.k] && fit(x); });
     var row = function (x) {
       return '<div class="mp-r' + (sel && sel.g === x.g ? ' on' : '') + '" onclick="mpGo(\'' + esc(x.g.key) + '\')">' +
         '<label class="mp-tick" onclick="event.stopPropagation()"><input type="checkbox"' + (picked(x) ? ' checked' : '') + ' onchange="mpTick(\'' + esc(x.g.key) + '\',this)" aria-label="Add to shortlist"></label>' +
@@ -130,6 +145,9 @@ window.askShow = function (v, op) {
   }
 
   window.mpCl = function (id) { cur = id; sel = null; save(); mpDraw(); var s = $('mpStage'); if (s) { s.scrollLeft = 0; s.scrollTop = 0; } };
+  window.mpFOpen = function () { fOpen = !fOpen; mpDraw(); };
+  window.mpFl = function (k, v) { var i = FL[k].indexOf(v); if (i === -1) FL[k].push(v); else FL[k].splice(i, 1); sel = null; save(); mpDraw(); };
+  window.mpFClear = function () { FL = { b: [], sy: [], o: [] }; sel = null; save(); mpDraw(); };
   window.mpShow = function (k) { show[k] = !show[k]; save(); mpDraw(); };
   window.mpPick = function (i) { if (pickMode && i >= 0 && AV[i]) { mpTick(AV[i].g.key); return; } sel = i < 0 ? null : AV[i]; pins(); list(); card(); if (sel && innerWidth < 600) $('mpCard').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   window.mpGo = function (k) {

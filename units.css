@@ -195,3 +195,13 @@ body.desk #mpSL { bottom:16px; }
 .rt-doc { display:flex; align-items:center; justify-content:center; height:40px; border:1px solid var(--sage); border-radius:12px; color:var(--sage); font-size:11px; letter-spacing:.14em; text-transform:uppercase; cursor:pointer; white-space:nowrap; }
 .rt-doc:hover { background:var(--sage); color:var(--surface); } .rt-doc.busy { color:var(--muted); border-color:var(--box); background:none; }
 @media (max-width:600px) { .rt-doc { font-size:10px; letter-spacing:.08em; } }
+/* Map: one folding filter (cluster, beds, style, orientation) */
+.mp-fx { border:1px solid var(--box); border-radius:12px; margin-bottom:10px; }
+.mp-fh { display:flex; align-items:center; gap:10px; width:100%; padding:10px 14px; background:transparent; border:0; color:var(--ink); font:inherit; cursor:pointer; text-align:left; }
+.mp-fhl { flex:none; font-size:10.5px; letter-spacing:.24em; text-transform:uppercase; color:var(--sage); }
+.mp-fhs { flex:1; min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mp-fh i { flex:none; font-style:normal; font-size:18px; line-height:1; color:var(--muted); }
+.mp-fp { padding:2px 14px 12px; border-top:1px solid var(--line); }
+.mp-fg { margin-top:10px; } .mp-fl { font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
+.mp-fc { display:flex; flex-wrap:wrap; gap:6px; } .mp-fc .mp-f.none { color:var(--muted); }
+.mp-fclr { display:inline-block; margin-top:10px; font-size:12.5px; }
