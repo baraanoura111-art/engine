@@ -323,6 +323,11 @@
   .tchips { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 16px; }
   .tres { background:var(--surface); border:1px solid var(--box); border-radius:12px; padding:12px; margin-bottom:12px; }
   .tres img { width:100%; border-radius:8px; display:block; }
+  .tres.timg img { width:auto; max-width:100%; max-height:min(56vh, 460px); margin:0 auto; cursor:zoom-in; }   /* result pictures: shown small, tap for full size */
+  .tres.timg { max-width:520px; }
+  .tres.timg .cap { text-align:center; }
+  .tres.timg .two { max-width:420px; margin:0 auto; }
+  @media (max-width:520px) { .tres.timg img { max-width:80%; } }
   .tres .cap { font-size:12px; color:var(--muted); margin:8px 0 10px; }
   .tres pre { margin:0; white-space:pre-wrap; word-break:break-word; font:inherit; font-size:13px; line-height:1.55; }
   .sr-head { font-size:13px; color:var(--muted); margin-bottom:2px; }
@@ -1700,7 +1705,7 @@
       var blob = b64Blob(it.b64, it.mime), i = toolFiles.length, url = URL.createObjectURL(blob);
       toolFiles.push({ blob: blob, url: url, name: it.name, mime: it.mime });
       var btns = '<div class="two"><button class="btn btn-solid" onclick="toolShare(' + i + ')">Share</button><button class="btn btn-line" onclick="toolSave(' + i + ')">Download</button></div>';
-      if (/^image\//.test(it.mime)) return '<div class="tres"><img src="' + url + '" alt=""><div class="cap">' + esc(it.caption || it.name) + '</div>' + btns + '</div>';
+      if (/^image\//.test(it.mime)) return '<div class="tres timg"><img src="' + url + '" alt="" title="Tap to see full size" onclick="toolView(' + i + ')"><div class="cap">' + esc(it.caption || it.name) + '</div>' + btns + '</div>';
       return '<div class="tres"><div class="tpdf"><div class="ic">' + esc((it.name.split('.').pop() || 'FILE').toUpperCase()) + '</div><div><div class="nm">' + esc(it.name) +
         '</div><div class="cap" style="margin:2px 0 0">' + esc(it.caption || '') + ' · ' + sizeTxt(blob.size) + '</div></div></div>' + btns + '</div>';
     }).join('');
@@ -1711,6 +1716,7 @@
     var a = document.createElement('a'); a.href = f.url; a.download = f.name; a.target = '_blank'; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
   }
+  function toolView(i) { var f = toolFiles[i]; if (f) window.open(f.url, '_blank', 'noopener'); }   // full size in a new tab
   function toolShare(i) {
     var f = toolFiles[i]; if (!f) return;
     var file; try { file = new File([f.blob], f.name, { type: f.mime }); } catch (e) {}
