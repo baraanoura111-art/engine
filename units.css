@@ -132,16 +132,23 @@ body.desk #mpSL { bottom:16px; }
 .mp-slb .mini:not(.pri) { background:transparent; color:var(--ink); border-color:var(--line); }
 
 /* Clusters dashboard (clusters.js) */
-.cl-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0 14px; }
-@media (min-width:900px) { .cl-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
-.cl-card .ux-head { margin-bottom:6px; }
-.cl-big { font-weight:300; font-size:26px; color:var(--sage); letter-spacing:.01em; }
-.cl-big small { font-size:13px; color:var(--muted); }
-.cl-sub { font-size:12px; color:var(--muted); margin:2px 0 10px; }
-.cl-act .btn { width:100%; min-height:42px; margin-top:12px; }
-.cl-two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
-.cl-two .btn { margin-top:12px; }
-.cl-act .ux-link { margin-top:8px; }
+.cl-list { border-top:1px solid var(--line); margin-top:6px; }
+.cl-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:4px 14px; padding:10px 2px; border-bottom:1px solid var(--line); }
+.cl-name { display:flex; align-items:baseline; gap:8px; min-width:0; }
+.cl-name b { font-weight:400; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cl-name span { font-size:11.5px; color:var(--muted); white-space:nowrap; }
+.cl-meta { font-size:12px; color:var(--muted); line-height:1.45; }
+.cl-meta a { color:var(--sage); cursor:pointer; }
+.cl-psf { text-align:right; color:var(--sage); font-size:15px; white-space:nowrap; }
+.cl-psf small { display:block; font-size:11px; color:var(--muted); }
+.cl-act { display:flex; gap:6px; justify-content:flex-end; }
+.cl-act .chip2 { margin:0; white-space:nowrap; min-height:0; height:auto; line-height:1.4; }
+@media (max-width:600px) {
+  .cl-row { grid-template-columns:minmax(0,1fr) auto; }
+  .cl-main { grid-column:1; grid-row:1 / span 2; align-self:start; } .cl-psf { grid-column:2; grid-row:1; }
+  .cl-act { grid-column:2; grid-row:2; }
+  .cl-act .chip2 { padding:4px 9px; font-size:10px; }
+}
 
 /* Deals: lead source */
 .dl-chips { display:flex; flex-wrap:wrap; gap:6px; }

@@ -90,31 +90,30 @@
     ST = byCluster(U);
     var n12 = ST.reduce(function (a, s) { return a + s.year.length; }, 0), nS = ST.reduce(function (a, s) { return a + s.forSale; }, 0);
     v.innerHTML = '<div class="mp-sum"><b>' + n12 + '</b> resales in the last 12 months · <b>' + nS + '</b> villas for sale</div>' +
-      '<div class="cl-grid">' + ST.map(card).join('') + '</div>' +
+      '<div class="cl-list">' + ST.map(card).join('') + '</div>' +
       '<div class="list-note ux-left">All figures come from your tracker. Price per sq ft = total resale price ÷ total BUA of the resales in the last 12 months ' +
       '(all recorded resales where a cluster has none in that time). A resale price equal to the villa\'s original price is left out, as it is usually the Emaar sale. ' +
-      'For sale = Status Sale or Distress. Your listings = Pipeline stage Listed.</div>';
+      'Price per sq ft shows the change vs original price beside it. For sale = Status Sale or Distress. Yours = Pipeline stage Listed. Report makes the one-page market update PDF.</div>';
   };
   window.clRetry = function () { if (window.uxRetry) uxRetry(); setTimeout(clDraw, 50); };
   function card(s, i) {
-    var last = s.last;
-    return '<div class="ux-card cl-card"><div class="ux-head"><div><div class="eye">' + int(s.villas) + ' villas</div><h3>' + esc(s.cl) + '</h3></div>' +
-      (s.distress ? '<span class="ux-tag">' + s.distress + ' Distress</span>' : '') + '</div>' +
-      '<div class="cl-big">' + (s.psf ? 'AED ' + int(s.psf) + '<small> / sq ft</small>' : '<small>No resales recorded</small>') + '</div>' +
-      '<div class="cl-sub">' + (s.psf ? 'Average resale, ' + (s.basis === '12' ? 'last 12 months' : 'all recorded') + ' · ' + s.used + ' resale' + (s.used === 1 ? '' : 's') +
-        (s.gain !== null ? ' · ' + pct(s.gain) + ' vs original' : '') : 'Add Resale Price and Transaction Date in the tracker') + '</div>' +
-      kv('Last sale', last ? mil(last.price) + ' · ' + dstr(last.date) + ' · <a onclick="uxOpen(\'' + esc(s.cl).replace(/'/g, "\\'") + '\',\'' + esc(last.u) + '\')">' + (/lavita/i.test(s.cl) ? 'Mansion ' : 'Villa ') + esc(last.u) + '</a>' : '–') +
-      kv('For sale', s.forSale ? s.forSale + (s.askLow ? ' · from ' + mil(s.askLow) : '') : 'None') +
-      kv('Your listings', s.forSale ? s.mine + ' of ' + s.forSale + ' · ' + Math.round(s.mine / s.forSale * 100) + '%' : '–') +
+    var last = s.last, q = esc(s.cl).replace(/'/g, "\\'");
+    var meta = [];
+    meta.push(last ? 'Last ' + mil(last.price).replace('AED ', '') + ' · ' + dstr(last.date) + ' · <a onclick="uxOpen(\'' + q + '\',\'' + esc(last.u) + '\')">' + (/lavita/i.test(s.cl) ? 'Mansion ' : 'Villa ') + esc(last.u) + '</a>' : 'No resales recorded');
+    meta.push(s.forSale ? s.forSale + ' for sale' + (s.askLow ? ' from ' + mil(s.askLow).replace('AED ', '') : '') : 'None for sale');
+    if (s.forSale) meta.push('Yours ' + s.mine + ' of ' + s.forSale);
+    if (s.distress) meta.push(s.distress + ' Distress');
+    return '<div class="cl-row">' +
+      '<div class="cl-main"><div class="cl-name"><b>' + esc(s.cl) + '</b><span>' + int(s.villas) + ' villas</span></div>' +
+      '<div class="cl-meta">' + meta.join(' · ') + '</div></div>' +
+      '<div class="cl-psf">' + (s.psf ? 'AED ' + int(s.psf) + '<small>/sq ft' + (s.gain !== null ? ' · ' + pct(s.gain) : '') + '</small>' : '<small>–</small>') + '</div>' +
       '<div class="cl-act" id="clA' + i + '">' + actions(s, i) + '</div></div>';
   }
-  function kv(k, v) { return '<div class="kv"><span>' + k + '</span><span>' + v + '</span></div>'; }
   function actions(s, i) {
     var f = FILES[s.cl];
-    if (f === 'busy') return '<button class="btn btn-line" disabled>Making the report…</button>';
-    if (f) return '<div class="cl-two"><button class="btn btn-line" onclick="clSave(' + i + ')">Download</button><button class="btn btn-solid" onclick="clShare(' + i + ')">Share</button></div>' +
-      '<a class="ux-link" onclick="clMake(' + i + ')">Make again</a>';
-    return '<button class="btn btn-line" onclick="clMake(' + i + ')"' + (s.sales.length || s.forSale ? '' : ' disabled') + '>Market Report PDF</button>';
+    if (f === 'busy') return '<button class="chip2" disabled>Making…</button>';
+    if (f) return '<button class="chip2" onclick="clSave(' + i + ')">Save</button><button class="chip2 on" onclick="clShare(' + i + ')">Share</button>';
+    return s.sales.length || s.forSale ? '<button class="chip2" onclick="clMake(' + i + ')" title="Market Report PDF">Report</button>' : '';
   }
   function redrawAct(i) { var s = ST[i], a = $('clA' + i); if (s && a) a.innerHTML = actions(s, i); }
 
