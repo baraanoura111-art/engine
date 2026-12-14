@@ -177,56 +177,65 @@
     var v = $('rentView'); if (!v) return;
     if (!F) F = blank();
     if (TPL === null) { v.innerHTML = '<div class="state">Loading…</div>'; tplGet().then(function (t) { TPL = t || false; rtDraw(); }, function () { TPL = false; rtDraw(); }); return; }
-    var dep = deposit(), sel = function (k, val) { return F[k] === val ? ' on' : ''; };
+    var dep = deposit();
     var h = '';
-    h += '<div class="ux-card rt-tpl">' + (TPL ? '<div><div class="eye">Contract template</div><div class="rt-tn">' + esc(TPL.name) + '</div></div>' +
-        '<label class="ux-link">Change<input type="file" accept="application/pdf,.pdf" onchange="rtTpl(this)" hidden></label>'
-      : '<div><div class="eye">Contract template</div><div class="rt-tn">Upload your blank tenancy contract PDF once on this device. It stays on this device only.</div></div>' +
-        '<label class="btn btn-solid rt-up">Upload PDF<input type="file" accept="application/pdf,.pdf" onchange="rtTpl(this)" hidden></label>') + '</div>';
+    var cv = num(F.rent) && F.start && F.end && Math.round(contractValue()) !== Math.round(num(F.rent));
 
-    h += sec('Contract') +
-      '<div class="ux-two"><div><label class="ux-l">Contract no.</label>' + inp('no', 'AXC-1392') + '</div><div><label class="ux-l">Contract date</label>' + inp('date', '', 'date') + '</div></div>' +
-      '<label class="ux-l">Contract start date</label>' + inp('start', '', 'date') +
-      '<label class="ux-l">Contract end date</label><div class="dl-chips">' + chip('endMode', 'year', '1 year') + chip('endMode', 'custom', 'Custom end date') + '</div>' +
-      (F.endMode === 'custom' ? inp('end', '', 'date', 'ux-in') : '') +
-      '<div class="rt-hint">' + (F.start && F.end ? 'Ends ' + esc(nice(F.end)) + ' · ' + esc(period(F.start, F.end)) : F.endMode === 'custom' ? 'Pick the end date.' : 'Ends one year after the start, on the day before (like 15 Dec to 14 Dec).') + '</div>';
+    h += secR('Contract', '') + '<div class="rt-g">' +
+      fld('Contract no.', inp('no', 'AXC-1392')) +
+      fld('Contract date', inp('date', '', 'date')) +
+      fld('Start date', inp('start', '', 'date')) +
+      fld('End date', F.endMode === 'custom' ? inp('end', '', 'date') : '<div class="rt-ro">' + (F.end ? esc(nice(F.end)) : '—') + '</div>') +
+      fld('Length', '<div class="dl-chips">' + chip('endMode', 'year', '1 year') + chip('endMode', 'custom', 'Custom') + '</div>', '', 'w2') +
+      '</div>' +
+      '<div class="rt-docs">' + docBtn('tenant', 'Tenant EID') + docBtn('owner', 'Owner EID') + docBtn('deed', 'Title Deed') + '</div>';
 
-    h += secR('Owner', readBtn('owner', 'Read Emirates ID') + readBtn('deed', 'Read title deed')) + inp('ownerName', 'Owner name', 'text', 'ux-in') +
-      '<div class="ux-two">' + inp('ownerEid', 'Emirates ID 784-…', 'text', '', 'numeric') + inp('ownerMob', 'Mobile +971…', 'tel') + '</div>' + inp('ownerEmail', 'Email', 'email', 'ux-in');
-    h += secR('Tenant', readBtn('tenant', 'Read Emirates ID')) + inp('tenName', 'Tenant name', 'text', 'ux-in') +
-      '<div class="ux-two">' + inp('tenEid', 'Emirates ID 784-…', 'text', '', 'numeric') + inp('tenMob', 'Mobile +971…', 'tel') + '</div>' + inp('tenEmail', 'Email', 'email', 'ux-in');
+    h += secR('Owner', '') + '<div class="rt-g">' +
+      fld('Owner name', inp('ownerName', 'Full name'), '', 'w2') +
+      fld('Emirates ID', inp('ownerEid', '784-…', 'text', '', 'numeric')) +
+      fld('Mobile', inp('ownerMob', '+971…', 'tel')) +
+      fld('Email', inp('ownerEmail', 'Email', 'email'), '', 'pw2') + '</div>';
+
+    h += secR('Tenant', '') + '<div class="rt-g">' +
+      fld('Tenant name', inp('tenName', 'Full name'), '', 'w2') +
+      fld('Emirates ID', inp('tenEid', '784-…', 'text', '', 'numeric')) +
+      fld('Mobile', inp('tenMob', '+971…', 'tel')) +
+      fld('Email', inp('tenEmail', 'Email', 'email'), '', 'pw2') + '</div>';
 
     var cls = clusters();
-    h += sec('Property') +
-      '<div class="ux-find rt-find"><select onchange="rtSet(\'cl\',this.value);rtVilla()"><option value="">Cluster</option>' + cls.map(function (c) { return '<option' + (c === F.cl ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>' +
-      '<input placeholder="Villa no." inputmode="numeric" value="' + q(F.u) + '" oninput="rtSet(\'u\',this.value)" onchange="rtVilla()"></div>' +
-      '<label class="ux-l">Building name</label>' + inp('building', 'Palmiera 1, The Oasis') +
-      '<div class="ux-two"><div><div class="rt-lr rt-lr0"><label class="ux-l">Property no.</label></div>' + inp('propno', 'Villa no.') + '</div><div><div class="rt-lr rt-lr0"><label class="ux-l">Plot no.</label>' + readBtn('deed', 'Read deed') + '</div>' + inp('plot', 'From the title deed') + '</div></div>' +
-      '<div class="ux-two"><div><label class="ux-l">Property type</label>' + inp('type', 'Villa - 4 Bed') + '</div><div><label class="ux-l">Property area</label>' + inp('area', '542.87 Sq.M') + '</div></div>' +
-      '<label class="ux-l">Location</label>' + inp('location', 'The Oasis, Dubai') +
-      '<div class="rt-lr"><label class="ux-l">DEWA premise no.</label>' + readBtn('dewa', 'Read DEWA bill') + '</div>' + inp('dewa', '9 digits on the DEWA bill', 'text', '', 'numeric');
+    h += secR('Property', '') + '<div class="rt-g">' +
+      fld('Cluster', '<select onchange="rtSet(\'cl\',this.value);rtVilla()"><option value="">Cluster</option>' + cls.map(function (c) { return '<option' + (c === F.cl ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>') +
+      fld('Villa no.', '<input placeholder="Villa no." inputmode="numeric" value="' + q(F.u) + '" oninput="rtSet(\'u\',this.value)" onchange="rtVilla()" autocomplete="off">') +
+      fld('Building name', inp('building', 'Palmiera 1, The Oasis'), '', 'w2') +
+      fld('Property no.', inp('propno', 'Villa no.')) +
+      fld('Plot no.', inp('plot', 'Title deed')) +
+      fld('Property type', inp('type', 'Villa - 4 Bed')) +
+      fld('Property area', inp('area', '542.87 Sq.M')) +
+      fld('Location', inp('location', 'The Oasis, Dubai')) +
+      fld('DEWA premise no.', inp('dewa', '9 digits', 'text', '', 'numeric'), readBtn('dewa', 'Bill')) + '</div>';
 
-    h += sec('Payment') +
-      '<label class="ux-l">Annual rent</label>' + inp('rent', 'AED, e.g. 450,000', 'text', '', 'decimal') +
-      (num(F.rent) && F.start && F.end && Math.round(contractValue()) !== Math.round(num(F.rent)) ? '<div class="rt-hint">Contract value for ' + esc(period(F.start, F.end).toLowerCase()) + ': AED ' + int(contractValue()) + '</div>' : '') +
-      '<label class="ux-l">Security deposit</label><div class="dl-chips">' +
-        chip('dep', '5', '5%') + chip('dep', '10', '10%') + chip('dep', 'custom', 'Custom') + '</div>' +
-      (F.dep === 'custom' ? inp('depCustom', 'Deposit in AED', 'text', 'ux-in', 'decimal') : '') +
-      '<div class="rt-hint">' + (dep ? 'Deposit: AED ' + int(dep) : 'Type the annual rent to work out the deposit.') + '</div>' +
-      '<label class="ux-l">Mode of payment</label><div class="dl-chips">' + chip('pay', 'Cheques', 'Cheques') + chip('pay', 'Bank transfer', 'Bank transfer') + chip('pay', 'Cash', 'Cash') + '</div>' +
-      '<label class="ux-l">' + (F.pay === 'Cheques' ? 'Number of cheques' : 'Number of payments') + '</label><div class="dl-chips">' +
-        ['1', '2', '4', '6', '12'].map(function (n) { return chip('cheques', n, n); }).join('') + '</div>' +
-      '<div class="rt-hint">In the contract: ' + esc(payText()) + '</div>' +
-      '<label class="ux-l">Additional terms (optional)</label><textarea class="ux-ta" oninput="rtSet(\'extra\',this.value)" placeholder="Goes in the contract\'s Additional Terms box">' + esc(F.extra) + '</textarea>';
+    h += secR('Payment', '') + '<div class="rt-g">' +
+      fld('Annual rent', inp('rent', 'AED 450,000', 'text', '', 'decimal')) +
+      fld('Deposit', '<div class="dl-chips">' + chip('dep', '5', '5%') + chip('dep', '10', '10%') + chip('dep', 'custom', 'Custom') + '</div>', '', 'w2') +
+      (F.dep === 'custom' ? fld('Deposit AED', inp('depCustom', 'AED', 'text', '', 'decimal')) : fld('Deposit AED', '<div class="rt-ro">' + (dep ? int(dep) : '—') + '</div>')) +
+      (cv ? fld('Contract value', '<div class="rt-ro">AED ' + int(contractValue()) + '</div>') : '') +
+      fld('Payment', '<div class="dl-chips">' + chip('pay', 'Cheques', 'Cheques') + chip('pay', 'Bank transfer', 'Transfer') + chip('pay', 'Cash', 'Cash') + '</div>', '', 'w2') +
+      fld(F.pay === 'Cheques' ? 'Cheques' : 'Payments', '<div class="dl-chips">' + ['1', '2', '4', '6', '12'].map(function (n) { return chip('cheques', n, n); }).join('') + '</div>', '', 'w2') +
+      fld('Additional terms (optional)', '<textarea class="ux-ta rt-ta" oninput="rtSet(\'extra\',this.value)" placeholder="Goes in the contract\'s Additional Terms box">' + esc(F.extra) + '</textarea>', '', 'wall') + '</div>';
 
     var miss = missing();
     h += '<div class="ux-card rt-go">' + (miss.length ? '<div class="rt-hint">Still to fill: ' + esc(miss.join(', ')) + '</div>' : '') +
       (OUT ? '<div class="ux-acts"><button class="btn btn-line" onclick="rtSave()">Download</button><button class="btn btn-solid" onclick="rtShare()">Share</button></div><a class="ux-link" onclick="rtMake()">Make again</a>'
            : '<button class="btn btn-solid" onclick="rtMake()"' + (TPL && !BUSY ? '' : ' disabled') + '>' + (BUSY ? 'Making the contract…' : 'Make Contract PDF') + '</button>') +
-      '<a class="ux-link" onclick="rtClear()">Clear form</a></div>' +
-      '<div class="list-note ux-left">Read buttons look at a photo on this device only; the photo is not uploaded or kept. Always check what they fill in. Nothing you type here is saved. It clears when you reload the page or tap Clear form. The PDF keeps its boxes editable, so you can still change a detail in any PDF app before signing. Signatures stay blank.</div>';
+      '<a class="ux-link" onclick="rtClear()">Clear form</a></div>';
+
+    h += '<div class="ux-card rt-tpl">' + (TPL ? '<div><div class="eye">Contract template</div><div class="rt-tn">' + esc(TPL.name) + '</div></div>' +
+        '<label class="ux-link">Change<input type="file" accept="application/pdf,.pdf" onchange="rtTpl(this)" hidden></label>'
+      : '<div><div class="eye">Contract template</div><div class="rt-tn">Blank tenancy contract PDF</div></div>' +
+        '<label class="btn btn-solid rt-up">Upload PDF<input type="file" accept="application/pdf,.pdf" onchange="rtTpl(this)" hidden></label>') + '</div>';
     v.innerHTML = '<div class="rt">' + h + '</div>';
   };
+  function fld(label, body, btn, cls) { return '<div class="rt-f' + (cls ? ' ' + cls : '') + '"><div class="rt-fl"><label>' + label + '</label>' + (btn || '') + '</div>' + body + '</div>'; }
   function sec(t) { return '<div class="eye ux-sec">' + t + '</div>'; }
   function secR(t, btns) { return '<div class="rt-sr"><div class="eye">' + t + '</div><div class="rt-rb">' + btns + '</div></div>'; }
   function inp(k, ph, type, cls, mode) {
@@ -371,10 +380,17 @@
       if (pl && !out.plot) out.plot = pl[1];
       var m = L[i].match(/owner(?:s|\(s\))?\s*(?:name)?\s*[:.]?\s*([A-Za-z].*)$/i);
       if (m && !out.name) { var v = cleanName(m[1].replace(/\(.*$/, '')); if (v.split(' ').length >= 2) out.name = v; }
+      var un = L[i].match(/(?:villa|unit|property|building)\s*(?:no\.?|number|#)\s*[:.]?\s*([0-9]{1,4})\b/i);
+      if (un && !out.unit) out.unit = un[1];
       var a = L[i].match(/area[^0-9]{0,25}([\d,]+\.?\d*)\s*(sq\.?\s*m|square\s*met|m2|sqm)?/i);
       if (a && !out.area) { var n = parseFloat(a[1].replace(/,/g, '')); if (n > 20 && n < 20000) out.area = (/ft|feet/i.test(L[i]) ? (n * 0.09290304).toFixed(2) : n.toFixed(2)) + ' Sq.M'; }
     }
     return out;
+  }
+  function deedCluster(t) {
+    var flat = String(t).replace(/\s+/g, ' ').toLowerCase(), best = '';
+    clusters().forEach(function (c) { if (c.length > best.length && flat.indexOf(c.toLowerCase()) >= 0) best = c; });
+    return best;
   }
   window.rtRead = function (kind, inp) {
     var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
@@ -384,12 +400,22 @@
       function put(k, v, label) { if (v) { F[k] = v; got.push(label); } else miss.push(label); }
       if (kind === 'owner' || kind === 'tenant') { var e = readEid(t), pre = kind === 'owner' ? 'owner' : 'ten'; put(pre + 'Name', e.name, 'name'); put(pre + 'Eid', e.eid, 'ID number'); }
       else if (kind === 'dewa') { put('dewa', readDewa(t).dewa, 'premise number'); }
-      else if (kind === 'deed') { var d = readDeed(t); put('plot', d.plot, 'plot no.'); put('ownerName', d.name, 'owner name'); put('area', d.area, 'area'); }
+      else if (kind === 'deed') {
+        var d = readDeed(t), cl = deedCluster(t);
+        if (cl) { F.cl = cl; got.push('cluster'); }
+        if (d.unit) { F.u = d.unit; got.push('villa no.'); }
+        if (F.cl) { var y = window.scrollY; rtVilla(); window.scrollTo(0, y); }
+        put('plot', d.plot, 'plot no.'); put('ownerName', d.name, 'owner name'); if (d.area) put('area', d.area, 'area');
+      }
       OUT = null; READING = ''; rtDraw();
       toast(got.length ? '✓ Filled ' + got.join(' and ') + (miss.length ? '. Could not read the ' + miss.join(' and ') : '') + '. Check them before making the contract.'
                        : 'Could not read the ' + miss.join(' and ') + '. A sharper, straight photo helps, or type it in.');
     }).catch(function (e) { READING = ''; rtDraw(); toast((e && e.message) || 'The photo could not be read'); });
   };
+  function docBtn(kind, label) {
+    return '<label class="rt-doc' + (READING === kind ? ' busy' : '') + '">' + (READING === kind ? 'Reading…' : label) +
+      '<input type="file" accept="image/*" onchange="rtRead(\'' + kind + '\',this)" hidden' + (READING ? ' disabled' : '') + '></label>';
+  }
   function readBtn(kind, label) {
     return '<label class="rt-read' + (READING === kind ? ' busy' : '') + '">' + (READING === kind ? 'Reading…' : label) +
       '<input type="file" accept="image/*" onchange="rtRead(\'' + kind + '\',this)" hidden' + (READING ? ' disabled' : '') + '></label>';
