@@ -130,3 +130,22 @@ body.desk #mpSL { bottom:16px; }
 .mp-slb .mini { min-width:0; }
 @media (max-width:600px) { .mp-slbtn { width:100%; } .mp-slbtn .mini { flex:1; } }
 .mp-slb .mini:not(.pri) { background:transparent; color:var(--ink); border-color:var(--line); }
+
+/* Clusters dashboard (clusters.js) */
+.cl-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:0 14px; }
+@media (min-width:900px) { .cl-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+.cl-card .ux-head { margin-bottom:6px; }
+.cl-big { font-weight:300; font-size:26px; color:var(--sage); letter-spacing:.01em; }
+.cl-big small { font-size:13px; color:var(--muted); }
+.cl-sub { font-size:12px; color:var(--muted); margin:2px 0 10px; }
+.cl-act .btn { width:100%; min-height:42px; margin-top:12px; }
+.cl-two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+.cl-two .btn { margin-top:12px; }
+.cl-act .ux-link { margin-top:8px; }
+
+/* Deals: lead source */
+.dl-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.dl-chips .chip2 { margin:0; }
+.dl-srcs { background:var(--surface); border:1px solid var(--box); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+.dl-srcs > div:last-child { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:13px; }
+.dl-src b { font-weight:400; color:var(--sage); margin-right:2px; } .dl-src.m { color:var(--muted); }

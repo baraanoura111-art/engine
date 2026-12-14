@@ -15,16 +15,17 @@
   function setup() {
     var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'units.css'; document.head.appendChild(css);
     var before = $('bnav');
-    [['unitView', ''], ['dealView', ''], ['mapView', '']].forEach(function (v) {
+    [['unitView', ''], ['dealView', ''], ['mapView', ''], ['clusView', '']].forEach(function (v) {
       var d = document.createElement('div'); d.id = v[0]; d.className = 'ux'; d.style.display = 'none'; before.parentNode.insertBefore(d, before);
     });
     var tiles = document.querySelector('.dn-tiles');
     var ICON = {
       unit: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/><circle cx="18" cy="6" r="2.4"/>',
       deal: '<path d="M7 4h10v16H7z"/><path d="M10 9l1.5 1.5L14 8M10 14h4"/>',
-      map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>'
+      map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
+      clus: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
     };
-    [['map', 'Map'], ['unit', 'Unit'], ['deal', 'Deals']].forEach(function (x) {
+    [['map', 'Map'], ['clus', 'Clusters'], ['unit', 'Unit'], ['deal', 'Deals']].forEach(function (x) {
       if (tiles) {
         var a = document.createElement('a'); a.id = 'd' + cap(x[0]); a.setAttribute('onclick', "tab('" + x[0] + "')");
         a.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[x[0]] + '</svg><span>' + x[1] + '</span>'; tiles.appendChild(a);
@@ -32,6 +33,7 @@
     });
     var foot = $('moreFoot');
     [['map', 'Map', 'Villas for sale on each cluster map'],
+     ['clus', 'Clusters', 'Resale price per sq ft, last sale and villas for sale, with a report to send owners'],
      ['unit', 'Unit', 'Owner, prices, resales and a valuation for one villa'],
      ['deal', 'Deals', 'Offer, Form F, Emaar NOC and transfer, with the documents']].forEach(function (x) {
       var b = document.createElement('button'); b.className = 'sheet-opt'; b.id = 't' + cap(x[0]);
@@ -39,13 +41,13 @@
       b.innerHTML = '<b>' + x[1] + '</b><span>' + x[2] + '</span>'; foot.parentNode.insertBefore(b, foot);
     });
     // menu order Baraa chose (14 Dec): All Owners last. The phone's More list follows it; its bottom bar stays as it is.
-    var ORDER = ['Home', 'List', 'Pipe', 'Leads', 'Inq', 'Map', 'Tools', 'Unit', 'Deal', 'Todo', 'Res', 'Own'];
+    var ORDER = ['Home', 'List', 'Pipe', 'Leads', 'Inq', 'Map', 'Clus', 'Tools', 'Unit', 'Deal', 'Todo', 'Res', 'Own'];
     if (tiles) ORDER.forEach(function (k) { if ($('d' + k)) tiles.appendChild($('d' + k)); });
     ORDER.forEach(function (k) { var b = $('t' + k); if (b && b.parentNode === foot.parentNode && b.classList.contains('sheet-opt')) foot.parentNode.insertBefore(b, foot); });
     var base = window.tab;
     window.tab = function (t) {
-      var mine = t === 'unit' || t === 'deal' || t === 'map';
-      ['unit', 'deal', 'map'].forEach(function (k) {
+      var mine = t === 'unit' || t === 'deal' || t === 'map' || t === 'clus';
+      ['unit', 'deal', 'map', 'clus'].forEach(function (k) {
         $(k + 'View').style.display = k === t ? '' : 'none';
         $('t' + cap(k)).className = 'sheet-opt' + (k === t ? ' on' : '');
         if ($('d' + cap(k))) $('d' + cap(k)).className = k === t ? 'on' : '';
@@ -56,7 +58,7 @@
       ['dHome', 'dList', 'dPipe', 'dLeads', 'dOwn', 'dInq', 'dTodo', 'dTools', 'dRes', 'tList', 'tPipe', 'tLeads', 'tTools'].forEach(function (id) { if ($(id)) $(id).className = ''; });
       ['tTodo', 'tOwn', 'tInq', 'tRes'].forEach(function (id) { if ($(id)) $(id).className = 'sheet-opt'; });
       $('tMore').className = 'on'; $('deskWrap').style.display = 'none';
-      if (t === 'unit') drawUnit(); else if (t === 'deal') drawDeals(); else if (window.mpDraw) mpDraw();
+      if (t === 'unit') drawUnit(); else if (t === 'deal') drawDeals(); else if (t === 'clus') { if (window.clDraw) clDraw(); } else if (window.mpDraw) mpDraw();
     };
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -93,6 +95,8 @@
     return LB;
   }
   function allUnits() { return UB || localBook(); }
+  // for clusters.js: the full tracker list (resale prices and dates come only from it)
+  window.UXB = { book: function () { return book(); }, full: function () { return UB; }, err: function () { return UBerr; }, groupOf: function (r) { return groupOf(r); } };
   function book() {
     if (UB) return Promise.resolve(UB);
     if (!UBload) {
@@ -327,6 +331,22 @@
     return 'Done';
   }
   function doneN(ck) { return ALLK.filter(function (k) { return ck[k]; }).length; }
+  /* Lead source: kept in the deal's checklist as "src:<source>" (dated like a ticked item), so the Deals sheet needs no new column. */
+  var SOURCES = ['Bayut', 'Property Finder', 'Instagram', 'Referral', 'Owner outreach', 'Other'];
+  function srcOf(d) { var k = Object.keys((d && d.ck) || {}).filter(function (x) { return /^src:/.test(x); })[0]; return k ? k.slice(4) : ''; }
+  function srcCounts(list) {
+    var c = {}, none = 0; list.forEach(function (d) { var s = srcOf(d); if (s) c[s] = (c[s] || 0) + 1; else none++; });
+    var parts = SOURCES.concat(Object.keys(c).filter(function (k) { return SOURCES.indexOf(k) < 0; })).filter(function (k) { return c[k]; })
+      .map(function (k) { return '<span class="dl-src"><b>' + c[k] + '</b> ' + esc(k) + '</span>'; });
+    if (none) parts.push('<span class="dl-src m"><b>' + none + '</b> Not set</span>');
+    return '<div class="dl-srcs"><div class="eye">Lead source · ' + list.length + ' deal' + (list.length === 1 ? '' : 's') + '</div><div>' + parts.join('') + '</div></div>';
+  }
+  function setSrc(d, src) {               // one call per change: drop the old source, add the new one
+    var old = srcOf(d), p = Promise.resolve(d);
+    if (old && old !== src) p = p.then(function () { return run('setDealItem', [d.id, 'src:' + old, false, '']); });
+    if (src && src !== old) p = p.then(function () { return run('setDealItem', [d.id, 'src:' + src, true, '']); });
+    return p;
+  }
   var showClosed = false;
   function drawDeals() {
     var v = $('dealView');
@@ -341,10 +361,10 @@
     var card = function (d) {
       var n = doneN(d.ck);
       return '<div class="dl-card" onclick="dlOpen(\'' + d.id + '\')"><div><b>' + esc(d.cl) + ' · ' + villaWord(d.cl) + ' ' + esc(d.u) + '</b><span>' +
-        esc([d.buyer ? 'Buyer ' + d.buyer : '', d.price ? mil(d.price) : ''].filter(Boolean).join(' · ') || 'No buyer yet') + '</span></div>' +
+        esc([d.buyer ? 'Buyer ' + d.buyer : '', d.price ? mil(d.price) : '', srcOf(d)].filter(Boolean).join(' · ') || 'No buyer yet') + '</span></div>' +
         '<div class="dl-st"><b>' + esc(stageOf(d.ck)) + '</b><span>' + n + ' of ' + ALLK.length + '</span><div class="ux-bt"><i style="width:' + (n / ALLK.length * 100) + '%"></i></div></div></div>';
     };
-    box.innerHTML = (open.length ? open.map(card).join('') : '<div class="state"><b>No open deals</b>Start one here or from a villa on the Unit page.</div>') +
+    box.innerHTML = (DEALS.length ? srcCounts(DEALS) : '') + (open.length ? open.map(card).join('') : '<div class="state"><b>No open deals</b>Start one here or from a villa on the Unit page.</div>') +
       (closed.length ? '<div class="list-note"><a onclick="dlClosed()">' + (showClosed ? 'Hide' : 'Show') + ' ' + closed.length + ' closed</a></div>' + (showClosed ? closed.map(card).join('') : '') : '');
   }
   window.dlClosed = function () { showClosed = !showClosed; listDeals(); };
@@ -356,6 +376,7 @@
         '<div class="ux-find" style="margin-top:10px"><select id="dlCl">' + o + '</select><input id="dlU" placeholder="Villa no." inputmode="numeric" value="' + esc(u ? u.u : '') + '"></div>' +
         '<div class="ux-two"><input id="dlBuyer" placeholder="Buyer name"><input id="dlPrice" placeholder="Price, e.g. 12.5M"></div>' +
         '<input id="dlSeller" class="ux-in" placeholder="Seller (filled from the tracker if empty)" value="' + esc(u ? u.n || '' : '') + '">' +
+        '<select id="dlSrc" class="ux-in"><option value="">Lead source</option>' + SOURCES.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select>' +
         '<div class="ux-acts"><button class="btn btn-line" onclick="dlBack()">Cancel</button><button class="btn btn-solid" id="dlMk" onclick="dlCreate()">Create Deal</button></div>' +
         '<div class="list-note ux-left">A folder for the documents is made in Google Drive → Oasis Deals.</div></div>';
     });
@@ -366,6 +387,8 @@
     var btn = $('dlMk'); btn.disabled = true; btn.textContent = 'Creating…';
     run('saveDeal', [{ cl: u.cl, u: u.u, row: u.row, buyer: $('dlBuyer').value.trim(), seller: $('dlSeller').value.trim() || u.n || '',
       price: parseAED($('dlPrice').value) || '', stage: 'Offer' }]).then(function (d) {
+      var src = $('dlSrc').value; return src ? setSrc(d, src) : d;
+    }).then(function (d) {
       (DEALS = DEALS || []).unshift(d); DEAL = d; drawDeal(); toast('✓ Deal created');
     }).catch(function (e) { btn.disabled = false; btn.textContent = 'Create Deal'; toast('Not created: ' + ((e && e.message) || e)); });
   };
@@ -378,6 +401,8 @@
       '<span class="ux-tag">' + esc(d.closed ? 'Closed' : stageOf(d.ck)) + '</span></div>' +
       '<div class="ux-two"><div><label class="ux-l">Buyer</label><input id="dlB" value="' + esc(d.buyer) + '"></div><div><label class="ux-l">Seller</label><input id="dlS" value="' + esc(d.seller) + '"></div></div>' +
       '<label class="ux-l">Price</label><input id="dlP" class="ux-in" value="' + esc(d.price ? (d.price / 1e6).toFixed(3).replace(/\.?0+$/, '') + 'M' : '') + '">' +
+      '<label class="ux-l">Lead source</label><div class="dl-chips">' + SOURCES.map(function (x) {
+        return '<button class="chip2' + (srcOf(d) === x ? ' on' : '') + '" onclick="dlSrc(\'' + x + '\')">' + x + '</button>'; }).join('') + '</div>' +
       '<label class="ux-l">Notes</label><textarea id="dlN" class="ux-ta">' + esc(d.notes) + '</textarea>' +
       '<button class="btn btn-line" onclick="dlSave()">Save Details</button></div>';
     STEPS.forEach(function (s, i) {
@@ -413,6 +438,16 @@
       .catch(function (e) { toast('Not saved: ' + ((e && e.message) || e)); });
   };
   function replaceDealQuiet(nd) { DEALS = (DEALS || []).map(function (x) { return x.id === nd.id ? nd : x; }); if (DEAL && DEAL.id === nd.id) DEAL = nd; }
+  window.dlSrc = function (src) {
+    var d = DEAL; if (!d) return;
+    var keep = { b: $('dlB').value, s: $('dlS').value, p: $('dlP').value, n: $('dlN').value };
+    var before = { id: d.id, ck: d.ck }, nsrc = srcOf(d) === src ? '' : src, ck = JSON.parse(JSON.stringify(d.ck));
+    Object.keys(ck).forEach(function (k) { if (/^src:/.test(k)) delete ck[k]; });
+    if (nsrc) ck['src:' + nsrc] = new Date().toISOString().slice(0, 10);
+    d.ck = ck; drawDeal(); $('dlB').value = keep.b; $('dlS').value = keep.s; $('dlP').value = keep.p; $('dlN').value = keep.n;
+    setSrc(before, nsrc).then(function (nd) { if (nd && nd.ck && nd.id) { if (DEAL && DEAL.id === nd.id) DEAL.ck = nd.ck; replaceDealQuiet(nd); } })
+      .catch(function (e) { toast('Lead source not saved: ' + ((e && e.message) || e)); });
+  };
   window.dlSave = function () {
     var d = DEAL; if (!d) return;
     run('saveDeal', [{ id: d.id, buyer: $('dlB').value.trim(), seller: $('dlS').value.trim(), price: parseAED($('dlP').value) || '', notes: $('dlN').value.trim() }])
