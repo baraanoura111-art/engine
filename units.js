@@ -25,7 +25,7 @@
       map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
       clus: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
     };
-    [['map', 'Map'], ['clus', 'Clusters'], ['unit', 'Unit'], ['deal', 'Deals']].forEach(function (x) {
+    [['map', 'Map'], ['clus', 'PPSF'], ['unit', 'Unit'], ['deal', 'Deals']].forEach(function (x) {
       if (tiles) {
         var a = document.createElement('a'); a.id = 'd' + cap(x[0]); a.setAttribute('onclick', "tab('" + x[0] + "')");
         a.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[x[0]] + '</svg><span>' + x[1] + '</span>'; tiles.appendChild(a);
@@ -33,7 +33,7 @@
     });
     var foot = $('moreFoot');
     [['map', 'Map', 'Villas for sale on each cluster map'],
-     ['clus', 'Clusters', 'Resale price per sq ft, last sale and villas for sale, with a report to send owners'],
+     ['clus', 'PPSF', 'Resale price per sq ft, last sale and villas for sale, with a report to send owners'],
      ['unit', 'Unit', 'Owner, prices, resales and a valuation for one villa'],
      ['deal', 'Deals', 'Offer, Form F, Emaar NOC and transfer, with the documents']].forEach(function (x) {
       var b = document.createElement('button'); b.className = 'sheet-opt'; b.id = 't' + cap(x[0]);
