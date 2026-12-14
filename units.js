@@ -41,6 +41,9 @@
       b.setAttribute('onclick', "toggleMore(false);tab('" + x[0] + "')");
       b.innerHTML = '<b>' + x[1] + '</b><span>' + x[2] + '</span>'; foot.parentNode.insertBefore(b, foot);
     });
+    // All Owners is used least, so it sits last in both menus
+    if (tiles && $('dOwn')) tiles.appendChild($('dOwn'));
+    if ($('tOwn')) foot.parentNode.insertBefore($('tOwn'), foot);
     var base = window.tab;
     window.tab = function (t) {
       var mine = t === 'unit' || t === 'deal' || t === 'feed' || t === 'map';

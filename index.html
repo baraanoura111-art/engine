@@ -1908,13 +1908,11 @@
     delete inqLink[id];
     var x = inqFind(id), box = x && document.querySelector('#inq_' + id + ' .sl-slot'); if (box) box.innerHTML = shortBar(x);
   }
-  function slMake(id) {
-    var x = inqFind(id), sel = inqSel[id] || []; if (!x || !sel.length) return;
-    var refs = sel.map(function (i) { return SR[i]; }).filter(Boolean);
+  /* one shortlist PDF from the bot for a list of villas, saved to Drive · Oasis Shortlists. Used by Inquiries and the Map. */
+  function slBuild(refs, client) {
     var text = refs.map(function (r, k) { return (k && refs[k - 1].cl === r.cl ? '' : r.cl.toLowerCase() + ' ') + r.u; }).join(' & ');
-    inqLink[id] = { busy: true }; slDraw(id);
     var pdf = null;
-    botAsk(text).then(function (items) {
+    return botAsk(text).then(function (items) {
       var doc = items.filter(function (it) { return it.type === 'document' && it.id; })[0];
       if (!doc) { var t = items.filter(function (it) { return it.type === 'text'; }).map(function (it) { return it.text; }).join(' '); throw new Error(t || 'The bot did not make a PDF.'); }
       return getTicket().then(function (t) {
@@ -1923,20 +1921,30 @@
     }).then(function (res) {
       if (!res.ok || !res.item || !res.item.b64) throw new Error(res.error || 'Could not get the PDF.');
       pdf = res.item;
-      return new Promise(function (ok, bad) { google.script.run.withSuccessHandler(ok).withFailureHandler(bad).saveShortlist(res.item.b64, x.client); });
+      return new Promise(function (ok, bad) { google.script.run.withSuccessHandler(ok).withFailureHandler(bad).saveShortlist(res.item.b64, client || ''); });
     }).then(function (f) {
-      var n = sel.length, nm = /\.pdf$/i.test(pdf.name || '') ? pdf.name : 'Oasis Shortlist' + (x.client ? ' - ' + x.client : '') + '.pdf';
-      inqLink[id] = { url: f && f.url, n: n, b64: pdf.b64, name: nm }; slDraw(id); toast('✓ Shortlist saved to Drive · Oasis Shortlists');
+      var nm = /\.pdf$/i.test(pdf.name || '') ? pdf.name : 'Oasis Shortlist' + (client ? ' - ' + client : '') + '.pdf';
+      return { url: f && f.url, n: refs.length, b64: pdf.b64, name: nm };
+    });
+  }
+  function slMessage(client, n) {
+    var f = (client || '').trim().split(/\s+/)[0];
+    return 'Hi' + (f ? ' ' + f : '') + ', this is Baraa, The Oasis Specialist.\nAs promised, here is a shortlist of ' + n + ' villa' + (n === 1 ? '' : 's') + ' in The Oasis that match what you\'re looking for, with the fact sheet, location and floor plan for each (PDF attached).' +
+      '\n\nHappy to arrange viewings or answer any questions.\n\nThanks,\nBaraa\n\nbaraanoura.com';
+  }
+  function slMake(id) {
+    var x = inqFind(id), sel = inqSel[id] || []; if (!x || !sel.length) return;
+    var refs = sel.map(function (i) { return SR[i]; }).filter(Boolean);
+    inqLink[id] = { busy: true }; slDraw(id);
+    slBuild(refs, x.client).then(function (L) {
+      inqLink[id] = L; slDraw(id); toast('✓ Shortlist saved to Drive · Oasis Shortlists');
     }).catch(function (e) { delete inqLink[id]; slDraw(id); toast('Shortlist not made: ' + String((e && e.message) || e)); });
   }
   function slDraw(id) { var x = inqFind(id), box = x && document.querySelector('#inq_' + id + ' .sl-slot'); if (box) box.innerHTML = shortBar(x); }
   function slSend(id) {
     var x = inqFind(id), L = inqLink[id]; if (!x || !L || !L.b64) return;
-    var f = (x.client || '').trim().split(/\s+/)[0] || 'there';
-    var msg = 'Hi ' + f + ', this is Baraa, The Oasis Specialist.\nAs promised, here is a shortlist of ' + L.n + ' villa' + (L.n === 1 ? '' : 's') + ' in The Oasis that match what you\'re looking for, with the fact sheet, location and floor plan for each (PDF attached).' +
-      '\n\nHappy to arrange viewings or answer any questions.\n\nThanks,\nBaraa\n\nbaraanoura.com';
     msgPreview({ ch: 'wa', title: 'Shortlist · WhatsApp', to: (x.client || 'Client') + (x.wa ? ' · +' + x.wa : ' · no number, pick the chat in WhatsApp'),
-      phone: x.wa || '', body: msg, file: { name: L.name, b64: L.b64 } });
+      phone: x.wa || '', body: slMessage(x.client, L.n), file: { name: L.name, b64: L.b64 } });
   }
   function drawInq() {
     if (!INQ) { $('inqList').innerHTML = state('Loading…'); return; }
