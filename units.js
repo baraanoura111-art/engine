@@ -41,9 +41,10 @@
       b.setAttribute('onclick', "toggleMore(false);tab('" + x[0] + "')");
       b.innerHTML = '<b>' + x[1] + '</b><span>' + x[2] + '</span>'; foot.parentNode.insertBefore(b, foot);
     });
-    // All Owners is used least, so it sits last in both menus
-    if (tiles && $('dOwn')) tiles.appendChild($('dOwn'));
-    if ($('tOwn')) foot.parentNode.insertBefore($('tOwn'), foot);
+    // menu order Baraa chose (14 Dec): All Owners last. The phone's More list follows it; its bottom bar stays as it is.
+    var ORDER = ['Home', 'List', 'Pipe', 'Leads', 'Inq', 'Map', 'Tools', 'Unit', 'Deal', 'Todo', 'Feed', 'Res', 'Own'];
+    if (tiles) ORDER.forEach(function (k) { if ($('d' + k)) tiles.appendChild($('d' + k)); });
+    ORDER.forEach(function (k) { var b = $('t' + k); if (b && b.parentNode === foot.parentNode && b.classList.contains('sheet-opt')) foot.parentNode.insertBefore(b, foot); });
     var base = window.tab;
     window.tab = function (t) {
       var mine = t === 'unit' || t === 'deal' || t === 'feed' || t === 'map';
