@@ -4,6 +4,7 @@
  *          with a one-tap valuation PDF from recent same-cluster, same-size sales.
  *   Deals: offer → Form F → Emaar NOC → transfer checklist, documents kept in one Drive folder.
  *   Sales Feed: recent DLD sales placed on tracker villas, written only when ticked.
+ *   Map: villas for sale pinned on the cluster maps (drawing is in map.js).
  * Loaded after the main script; uses its helpers ($, esc, toast, tab, msgPreview, valData, G, GD, T).
  * Backend actions live in apps-script/Units.gs.
  * ===================================================================== */
@@ -15,23 +16,25 @@
   function setup() {
     var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'units.css'; document.head.appendChild(css);
     var before = $('bnav');
-    [['unitView', ''], ['dealView', ''], ['feedView', '']].forEach(function (v) {
+    [['unitView', ''], ['dealView', ''], ['feedView', ''], ['mapView', '']].forEach(function (v) {
       var d = document.createElement('div'); d.id = v[0]; d.className = 'ux'; d.style.display = 'none'; before.parentNode.insertBefore(d, before);
     });
     var tiles = document.querySelector('.dn-tiles');
     var ICON = {
       unit: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/><circle cx="18" cy="6" r="2.4"/>',
       deal: '<path d="M7 4h10v16H7z"/><path d="M10 9l1.5 1.5L14 8M10 14h4"/>',
-      feed: '<path d="M4 18 9 12l4 3 7-8"/><path d="M15 7h5v5"/>'
+      feed: '<path d="M4 18 9 12l4 3 7-8"/><path d="M15 7h5v5"/>',
+      map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>'
     };
-    [['unit', 'Unit'], ['deal', 'Deals'], ['feed', 'Sales Feed']].forEach(function (x) {
+    [['map', 'Map'], ['unit', 'Unit'], ['deal', 'Deals'], ['feed', 'Sales Feed']].forEach(function (x) {
       if (tiles) {
         var a = document.createElement('a'); a.id = 'd' + cap(x[0]); a.setAttribute('onclick', "tab('" + x[0] + "')");
         a.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[x[0]] + '</svg><span>' + x[1] + '</span>'; tiles.appendChild(a);
       }
     });
     var foot = $('moreFoot');
-    [['unit', 'Unit', 'Owner, prices, resales and a valuation for one villa'],
+    [['map', 'Map', 'Villas for sale on each cluster map'],
+     ['unit', 'Unit', 'Owner, prices, resales and a valuation for one villa'],
      ['deal', 'Deals', 'Offer, Form F, Emaar NOC and transfer, with the documents'],
      ['feed', 'Sales Feed', 'New Oasis sales to add to the tracker']].forEach(function (x) {
       var b = document.createElement('button'); b.className = 'sheet-opt'; b.id = 't' + cap(x[0]);
@@ -40,8 +43,8 @@
     });
     var base = window.tab;
     window.tab = function (t) {
-      var mine = t === 'unit' || t === 'deal' || t === 'feed';
-      ['unit', 'deal', 'feed'].forEach(function (k) {
+      var mine = t === 'unit' || t === 'deal' || t === 'feed' || t === 'map';
+      ['unit', 'deal', 'feed', 'map'].forEach(function (k) {
         $(k + 'View').style.display = k === t ? '' : 'none';
         $('t' + cap(k)).className = 'sheet-opt' + (k === t ? ' on' : '');
         if ($('d' + cap(k))) $('d' + cap(k)).className = k === t ? 'on' : '';
@@ -52,7 +55,7 @@
       ['dHome', 'dList', 'dPipe', 'dLeads', 'dOwn', 'dInq', 'dTodo', 'dTools', 'dRes', 'tList', 'tPipe', 'tLeads', 'tTools'].forEach(function (id) { if ($(id)) $(id).className = ''; });
       ['tTodo', 'tOwn', 'tInq', 'tRes'].forEach(function (id) { if ($(id)) $(id).className = 'sheet-opt'; });
       $('tMore').className = 'on'; $('deskWrap').style.display = 'none';
-      if (t === 'unit') drawUnit(); else if (t === 'deal') drawDeals(); else drawFeed();
+      if (t === 'unit') drawUnit(); else if (t === 'deal') drawDeals(); else if (t === 'map') { if (window.mpDraw) mpDraw(); } else drawFeed();
     };
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -129,7 +132,7 @@
   };
   function unitHtml(u, d) {
     var g = groupOf(u.row), S = d && d.sales, h = '';
-    var rp = price(u.rp), ask = price(u.ask), op = u.op;
+    var rp = price(u.rp), ask = askValue(u.ask, u.op), op = u.op;
     h += '<div class="ux-card"><div class="ux-head"><div><div class="eye">' + esc(u.cl) + '</div><h3>' + villaWord(u.cl) + ' ' + esc(u.u) + '</h3></div>' +
       (u.st ? '<span class="ux-tag">' + esc(u.st) + '</span>' : '') + '</div>';
     h += kv('Owner', esc(u.n || '–') + (g ? ' · <a onclick="openOwner(\'' + g.key + '\')">Open card</a>' : ''));
@@ -137,7 +140,7 @@
     h += kv('BUA / Plot', (u.bua ? int(u.bua) + ' sq ft' : '–') + ' / ' + (u.plot ? int(u.plot) + ' sq ft' : '–'));
     h += kv('Original price', op ? mil(op) + (u.ippsf ? ' · AED ' + int(u.ippsf) + '/sq ft' : '') : '–');
     h += kv('Last resale', rp ? mil(rp) + (u.td ? ' · ' + dstr(u.td) : '') : (u.rp ? esc(u.rp) : 'None in the tracker'));
-    h += kv('Asking', u.ask ? esc(askTxt(u.ask)) : '–');
+    h += kv('Asking', u.ask ? esc(askShow(u.ask, u.op)) : '–');
     h += '</div>';
 
     if (S) {
@@ -392,7 +395,7 @@
     return '<div class="fd-t"><b>' + esc(x.cl) + (x.u ? ' · ' + villaWord(x.cl) + ' ' + esc(x.u) : '') + '</b><span>' + mil(x.price) + ' · ' + dstr(x.date) + ' · ' +
       (x.resale ? 'Resale' : 'Emaar sale') + ' · ' + int(x.bua) + ' sq ft BUA</span>' + (extra || '') + '</div>';
   }
-  function listedTxt(x) { return x.listed ? '<span class="fd-flag">Listed villa sold' + (x.st ? ' · status ' + esc(x.st) : '') + (x.ask ? ' · asking ' + esc(askTxt(x.ask)) : '') + '</span>' : ''; }
+  function listedTxt(x) { return x.listed ? '<span class="fd-flag">Listed villa sold' + (x.st ? ' · status ' + esc(x.st) : '') + (x.ask ? ' · asking ' + esc(askShow(x.ask)) : '') + '</span>' : ''; }
   function fdDraw() {
     var f = FEED, b = $('fdOut'); if (!f || !b) return;
     var h = '<div class="list-note ux-left">From Dubai Land Department records, as published by Property Finder, in the sales file on baraanoura.com. Newest sale in the file: <b>' +
