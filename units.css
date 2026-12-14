@@ -121,3 +121,10 @@ body.desk #dlList .dl-card { margin:0; } body.desk #dlList > :not(.dl-card) { gr
 body.desk #mapView { max-width:1200px; }
 body.desk .mp-stage { max-height:calc(100vh - 230px); }
 body.desk #mapView .mp-cls { flex-wrap:wrap; overflow:visible; }
+
+/* Side menu: the links scroll on their own, so they never run into the footer at the bottom */
+body.desk .dnav .dn-brand, body.desk .dnav .dn-foot { flex:none; }
+body.desk .dnav .dn-tiles { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; padding-bottom:6px; }
+body.desk .dnav .dn-tiles::-webkit-scrollbar { display:none; }
+@media (max-height:940px) { body.desk .dnav a { height:36px; } body.desk .dnav { padding-top:18px; } body.desk .dn-brand { padding-bottom:16px; } body.desk .dn-brand .logo svg { width:128px; } }
+@media (max-height:760px) { body.desk .dn-brand span { display:none; } body.desk .dn-brand { padding-bottom:10px; } }

@@ -1393,7 +1393,9 @@
     var cur = g.st === st ? '' : st;                       // tap the active status again to clear it
     g.rows.forEach(function (o) { o.st = cur; o.k = kindOf(o); o.dnd = /\bdnd\b/.test(lc(cur)) ? 1 : 0; });
     finishGroup(g);
-    run('setStatusRows', [rowsOf(g), cur], function () { toast(cur ? '✓ Status: ' + cur + ' · ' + g.n : '✓ Status cleared · ' + g.n); }, 'status');
+    // Distress is written the same way as Undo does, so it saves even where the engine's status list predates it
+    var call = cur === 'Distress' ? ['setFieldsRows', [rowsOf(g), { status: cur }]] : ['setStatusRows', [rowsOf(g), cur]];
+    run(call[0], call[1], function () { toast(cur ? '✓ Status: ' + cur + ' · ' + g.n : '✓ Status cleared · ' + g.n); }, 'status');
   }
   function doCallBack(g, iso) {
     g.cb = iso; setRows(g, 'cb', iso);
@@ -2377,8 +2379,9 @@
       all = queue().filter(function (g) { return !cbIds[g.key] && !pinIds[g.key]; });
     } else {                           // search / filters: matches in tracker order (Emaar units only when searching)
       shownC = [];
-      all = (f.q ? G.concat(GD) : G).filter(function (g) { return matchesG(g, f); });
-      if (f.q) all.sort(function (a, b) { return a.rows[0].r - b.rows[0].r; });
+      var NC = window.noContactGroups ? noContactGroups() : [];     // villas with no phone or email: found by search and filters
+      all = (f.q ? G.concat(GD, NC) : G.concat(NC)).filter(function (g) { return matchesG(g, f); });
+      if (f.q || NC.length) all.sort(function (a, b) { return a.rows[0].r - b.rows[0].r; });
     }
     if (qMode) { all = all.filter(function (g) { return qMode === 'follow' ? g.wa === 'follow' : g.wa === 'new'; }); if (plain) top = ''; }
     var qbar = qMode ? '<div class="qbar"><span>Showing ' + (qMode === 'follow' ? 'follow-ups due' : 'owners not contacted yet') + '</span><button onclick="quick(\'' + qMode + '\')">Show all ✕</button></div>' : '';
@@ -2418,6 +2421,7 @@
         ? '<div class="act-row">' + waMini(g, id) + callMini(g, id) +
           (g.pp !== 'Closed' ? '<button class="mini fw" onclick="act(\'' + id + '\',\'next\')">→ ' + STAGES[STAGES.indexOf(g.pp) + 1] + '</button>' : '<button class="mini again" disabled>✓ Closed</button>') + '</div>'
         : g.rows[0].dev ? '<div class="li-spec" style="margin-top:6px">Owned by Emaar · not contacted</div>'
+        : g.nc ? '<div class="li-spec" style="margin-top:6px">No phone or email in the tracker</div>'
         : '<div class="act-row">' + mailMini(g, id) + callMini(g, id) + waMini(g, id) + '</div>') +
       (g._warn ? warnHtml(g, id) : '') +
       '</div>' +
@@ -2443,12 +2447,12 @@
       '<div class="dk-meta">' + (many ? esc(g.rows.map(unitTitle).join(' · ')) : esc([a.b ? a.b + ' BR' : '', a.sy, a.po, a.o, a.vw].filter(Boolean).join(' · '))) + '</div></div>' +
       '<div class="dk-tags">' + (g.dnd ? '<span class="pill dnd">DND</span>' : '') + (g.st ? '<span class="pill ' + stCls(g.st) + '">' + esc(g.st) + '</span>' : '') + (g.pp ? '<span class="pill soft">' + esc(g.pp) + '</span>' : '') +
         '<button class="dk-x" onclick="toggle(\'' + id + '\')" title="Close" aria-label="Close">×</button></div></div>' +
-      (a.dev ? '<div class="li-spec">Owned by Emaar · not contacted</div>' : '<div class="act-row">' + mailMini(g, id) + callMini(g, id) + waMini(g, id) + '</div>') + '</div>' +
+      (a.dev ? '<div class="li-spec">Owned by Emaar · not contacted</div>' : g.nc ? '<div class="li-spec">No phone or email in the tracker</div>' : '<div class="act-row">' + mailMini(g, id) + callMini(g, id) + waMini(g, id) + '</div>') + '</div>' +
       (many ? '' : '<div class="dk-tiles"><div class="ask"><span>Asking</span><b>' + esc(g.ask ? (opAskTxt(g.ask, a.op) || askTxt(g.ask)) : '—') + '</b></div>' +
         '<div><span>Original price</span><b>' + aedM(a.op) + '</b></div><div><span>Plot</span><b>' + sqft(a.pl) + '</b></div><div><span>BUA</span><b>' + sqft(a.bua) + '</b></div></div>');
     return head + (g.dnd ? '<div class="dnd-note"><b>DND</b> · This owner is tagged Do Not Disturb in your tracker.</div>' : '') +
       toolsHtml(g, id) +
-      (g.rows[0].dev ? '' : '<button class="btn btn-line pin-btn" style="margin-top:14px" onclick="togglePin(\'' + id + '\')">' + (isPinned(g) ? 'Unpin' : 'Pin to Top') + '</button>') +
+      (g.rows[0].dev || g.nc ? '' : '<button class="btn btn-line pin-btn" style="margin-top:14px" onclick="togglePin(\'' + id + '\')">' + (isPinned(g) ? 'Unpin' : 'Pin to Top') + '</button>') +
       '<button class="btn btn-line" style="margin-top:8px" onclick="toggle(\'' + id + '\')">Close</button>';
   }
   function otherUnits(g) {

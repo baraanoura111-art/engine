@@ -77,23 +77,70 @@
   function groupOf(row) { var k = 'r' + row; return (G || []).filter(function (g) { return g.key === k; })[0] || (GD || []).filter(function (g) { return g.key === k; })[0] || null; }
 
   /* ---------- the unit book: every villa in the tracker ---------- */
+  // Every villa comes from the tracker (getUnitBook). Until that arrives, or if it fails,
+  // the villas already loaded for Contacts are used, so the page is never empty.
+  var UBerr = null, LB = null, LBsrc = null;
+  function localBook() {
+    var src = (G || []).concat(GD || []);
+    if (LB && LBsrc === src.length + ':' + (G[0] || {}).key) return LB;
+    LBsrc = src.length + ':' + (G[0] || {}).key;
+    LB = src.map(function (g) {
+      var o = g.rows[0];
+      return { row: o.r, cl: o.cl, u: String(o.u), beds: o.b || '', bua: num(o.bua), plot: num(o.pl), op: price(o.op), ippsf: 0,
+               st: o.st || '', ask: o.ask || '', rp: '', td: '', n: o.n || '', sy: o.sy || '', po: o.po || '', vw: o.vw || '', local: 1 };
+    });
+    return LB;
+  }
+  function allUnits() { return UB || localBook(); }
   function book() {
     if (UB) return Promise.resolve(UB);
-    if (!UBload) UBload = run('getUnitBook').then(function (d) {
-      var F = d.fields;
-      UB = d.units.map(function (a) { var o = {}; for (var i = 0; i < F.length; i++) o[F[i]] = a[i]; return o; });
-      return UB;
-    }, function (e) { UBload = null; throw e; });
+    if (!UBload) {
+      var got = run('getUnitBook').then(function (d) {
+        if (!d || !d.units || !d.fields) throw new Error('The tracker sent no villas.');
+        var F = d.fields;
+        UB = d.units.map(function (a) { var o = {}; for (var i = 0; i < F.length; i++) o[F[i]] = a[i]; return o; });
+        UBerr = null; NCG = null; bookArrived();
+        return UB;
+      }, function (e) { UBload = null; UBerr = e; throw e; });
+      var slow = new Promise(function (ok, no) { setTimeout(function () { no(new Error('The tracker is taking too long to answer')); }, 40000); });
+      UBload = Promise.race([got, slow]);
+      UBload.catch(function (e) { if (!UB) { UBload = null; UBerr = UBerr || e; } });
+    }
     return UBload;
   }
+  function ready() { return book().catch(function () { return allUnits(); }); }   // never blocks the page
+  function bookArrived() {
+    if (mode === 'unit' && $('uxCl')) fillUnitPick();
+    // only redraw Contacts when nothing is open, so an owner card the user is reading stays put
+    if (mode === 'list' && typeof drawList === 'function' && !document.querySelector('#list .li.open') && !document.querySelector('.panel.open, .dpanel.open')) try { drawList(); } catch (e) {}
+  }
+  /* Contacts: villas whose owner has no phone or email are not sent with the owner list.
+     They are added here from the unit book, so a search or filter still finds them. */
+  var NCG = null, NCsrc = '';
+  window.noContactGroups = function () {
+    if (!UB || !G.length) return [];
+    var src = G.length + ':' + GD.length + ':' + G[0].key;
+    if (NCG && NCsrc === src) return NCG;
+    var have = {}; G.concat(GD).forEach(function (g) { g.rows.forEach(function (o) { have[o.r] = 1; }); });
+    NCG = UB.filter(function (u) { return !have[u.row] && u.n; }).map(function (u) {
+      var o = { r: u.row, n: u.n, cl: u.cl, u: u.u, st: u.st, b: u.beds, sy: u.sy, bs: '', fl: '', pl: u.plot || '', po: u.po, vw: u.vw, o: '',
+                p: '', e: '', wa: 'none', wd: 0, em: 0, gh: 0, f: '', sp: 0, rp: 0, nt: '', wt: '', wdt: '', edt: '', p2: '', tel: '',
+                cb: '', pp: '', ask: u.ask, rpt: '', bua: u.bua || '', ho: '', es: 0, dev: 0, op: u.op || '', nc: 1 };
+      o.k = kindOf(o); o.dnd = /\bdnd\b/.test(String(u.st).toLowerCase()) ? 1 : 0;
+      var g = finishGroup({ key: 'r' + u.row, rows: [o] }); g.siblings = []; g.nc = 1;
+      return g;
+    });
+    NCsrc = src;
+    return NCG;
+  };
   function clusters() {
     var seen = {}, out = [];
-    (UB || []).forEach(function (u) { if (!seen[u.cl]) { seen[u.cl] = 1; out.push(u.cl); } });
+    allUnits().forEach(function (u) { if (!seen[u.cl]) { seen[u.cl] = 1; out.push(u.cl); } });
     return out.sort();
   }
   function findUnit(cl, u) {
     u = String(u || '').trim().toLowerCase();
-    return (UB || []).filter(function (x) { return x.cl === cl && String(x.u).toLowerCase() === u; })[0] || null;
+    return allUnits().filter(function (x) { return x.cl === cl && String(x.u).toLowerCase() === u; })[0] || null;
   }
   function salesRows(S, cl) {
     var ci = S.c.map(key).indexOf(key(cl));
@@ -103,7 +150,7 @@
   }
   function latestOf(S) { return S.s.reduce(function (m, r) { return r[0] > m ? r[0] : m; }, ''); }
   function sameSize(rows, u) { return rows.filter(function (s) { return Math.abs(s.plot - u.plot) <= 1 && Math.abs(s.bua - u.bua) <= 1; }); }
-  function twinCount(u) { return (UB || []).filter(function (x) { return x.cl === u.cl && Math.abs(x.plot - u.plot) <= 1 && Math.abs(x.bua - u.bua) <= 1; }).length; }
+  function twinCount(u) { return allUnits().filter(function (x) { return x.cl === u.cl && Math.abs(x.plot - u.plot) <= 1 && Math.abs(x.bua - u.bua) <= 1; }).length; }
   function psfOf(rows) { var p = 0, b = 0; rows.forEach(function (s) { if (s.bua) { p += s.price; b += s.bua; } }); return b ? p / b : 0; }
 
   /* ---------- Unit page ---------- */
@@ -113,18 +160,33 @@
       '<div class="ux-find"><select id="uxCl"><option value="">Cluster</option></select>' +
       '<input id="uxU" placeholder="Villa no." inputmode="numeric" autocomplete="off" onkeydown="if(event.key===\'Enter\')uxShow()">' +
       '<button class="btn btn-solid" onclick="uxShow()">Show</button></div><div id="uxOut"><div class="state">Pick a cluster and type the villa number.</div></div>';
-    book().then(function () {
-      var sel = $('uxCl'); if (sel.options.length > 1) return;
-      sel.innerHTML = '<option value="">Cluster</option>' + clusters().map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
-      try { var last = JSON.parse(localStorage.getItem('uxLast') || 'null'); if (last && !UNIT) { sel.value = last.cl; $('uxU').value = last.u; } } catch (e) {}
-    }).catch(function (e) { $('uxOut').innerHTML = '<div class="state">Could not load the villas: ' + errTxt(e) + '</div>'; });
+    fillUnitPick();
+    if (!UB) book().catch(function (e) { fillUnitPick(); });
   }
-  window.uxOpen = function (cl, u) { tab('unit'); book().then(function () { $('uxCl').value = cl; $('uxU').value = u; uxShow(); }); };
+  function fillUnitPick() {
+    var sel = $('uxCl'); if (!sel) return;
+    var keep = sel.value, list = clusters();
+    sel.innerHTML = '<option value="">Cluster</option>' + list.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+    if (keep) sel.value = keep;
+    else try { var last = JSON.parse(localStorage.getItem('uxLast') || 'null'); if (last && !UNIT) { sel.value = last.cl; $('uxU').value = last.u; } } catch (e) {}
+    var note = $('uxNote');
+    if (!note) { note = document.createElement('div'); note.id = 'uxNote'; note.className = 'list-note ux-left'; $('uxOut').parentNode.insertBefore(note, $('uxOut')); }
+    note.innerHTML = UB ? '' : UBerr ? 'Showing the villas in Contacts only. The full tracker list did not load: ' + errTxt(UBerr) + ' · <a onclick="uxRetry()">Try again</a>'
+      : list.length ? 'Loading every villa from the tracker…' : 'Loading the villas…';
+  }
+  // Load the full villa list once the owners are in, so a Contacts search also finds villas with no phone or email.
+  var bootT = setInterval(function () {
+    if (!window.loaded || !G.length) return;
+    clearInterval(bootT); setTimeout(function () { book().catch(function () {}); }, 1500);
+  }, 1000);
+  window.uxRetry = function () { UBerr = null; fillUnitPick(); book().catch(function () { fillUnitPick(); }); };
+  window.uxOpen = function (cl, u) { tab('unit'); ready().then(function () { fillUnitPick(); $('uxCl').value = cl; $('uxU').value = u; uxShow(); }); };
   window.uxShow = function () {
     var cl = $('uxCl').value, uq = $('uxU').value.trim(), out = $('uxOut');
     if (!cl || !uq) { toast('Pick a cluster and type the villa number'); return; }
     var u = findUnit(cl, uq);
-    if (!u) { out.innerHTML = '<div class="state"><b>' + esc(cl) + ' ' + esc(uq) + ' is not in the tracker</b>Check the villa number.</div>'; return; }
+    if (!u && !UB && !UBerr) { out.innerHTML = '<div class="state">Looking for ' + esc(cl) + ' ' + esc(uq) + ' in the tracker…</div>'; ready().then(function () { if (UB) uxShow(); else out.innerHTML = '<div class="state"><b>' + esc(cl) + ' ' + esc(uq) + ' could not be found</b>The full tracker list did not load. Try again in a moment.</div>'; }); return; }
+    if (!u) { out.innerHTML = '<div class="state"><b>' + esc(cl) + ' ' + esc(uq) + (UB ? ' is not in the tracker</b>Check the villa number.' : ' is not in Contacts</b>The full tracker list did not load, so villas with no phone or email are missing. Tap Try again above.') + '</div>'; return; }
     try { localStorage.setItem('uxLast', JSON.stringify({ cl: cl, u: u.u })); } catch (e) {}
     UNIT = u; out.innerHTML = '<div class="state">Loading the sales…</div>';
     valData().then(function (d) { if (UNIT === u) out.innerHTML = unitHtml(u, d); })
@@ -139,7 +201,7 @@
     h += kv('Villa', esc([u.beds ? u.beds + ' bed' : '', u.sy, u.po, u.vw].filter(Boolean).join(' · ') || '–'));
     h += kv('BUA / Plot', (u.bua ? int(u.bua) + ' sq ft' : '–') + ' / ' + (u.plot ? int(u.plot) + ' sq ft' : '–'));
     h += kv('Original price', op ? mil(op) + (u.ippsf ? ' · AED ' + int(u.ippsf) + '/sq ft' : '') : '–');
-    h += kv('Last resale', rp ? mil(rp) + (u.td ? ' · ' + dstr(u.td) : '') : (u.rp ? esc(u.rp) : 'None in the tracker'));
+    h += kv('Last resale', rp ? mil(rp) + (u.td ? ' · ' + dstr(u.td) : '') : (u.rp ? esc(u.rp) : u.local ? '–' : 'None in the tracker'));
     h += kv('Asking', u.ask ? esc(askShow(u.ask, u.op)) : '–');
     h += '</div>';
 
@@ -287,7 +349,7 @@
   window.dlClosed = function () { showClosed = !showClosed; listDeals(); };
   window.dlNew = function (u) {
     if (mode !== 'deal') { DEAL = null; tab('deal'); }
-    book().then(function () {
+    ready().then(function () {
       var o = '<option value="">Cluster</option>' + clusters().map(function (c) { return '<option' + (u && u.cl === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('');
       $('dealView').innerHTML = '<div class="ux-card"><div class="eye">New Deal</div>' +
         '<div class="ux-find" style="margin-top:10px"><select id="dlCl">' + o + '</select><input id="dlU" placeholder="Villa no." inputmode="numeric" value="' + esc(u ? u.u : '') + '"></div>' +
