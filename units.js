@@ -1,32 +1,30 @@
 /* =====================================================================
- * Units, Deals and Sales Feed — extra tabs for the Engine.
+ * Units and Deals — extra tabs for the Engine.
  *   Unit:  a villa's owner, original price, resales, asking and price per sq ft vs its cluster,
  *          with a one-tap valuation PDF from recent same-cluster, same-size sales.
  *   Deals: offer → Form F → Emaar NOC → transfer checklist, documents kept in one Drive folder.
- *   Sales Feed: recent DLD sales placed on tracker villas, written only when ticked.
  *   Map: villas for sale pinned on the cluster maps (drawing is in map.js).
  * Loaded after the main script; uses its helpers ($, esc, toast, tab, msgPreview, valData, G, GD, T).
  * Backend actions live in apps-script/Units.gs.
  * ===================================================================== */
 (function () {
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var UB = null, UBload = null, UNIT = null, DEALS = null, DEAL = null, FEED = null, feedDays = 120;
+  var UB = null, UBload = null, UNIT = null, DEALS = null, DEAL = null;
 
   /* ---------- setup: three views, three menu entries ---------- */
   function setup() {
     var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'units.css'; document.head.appendChild(css);
     var before = $('bnav');
-    [['unitView', ''], ['dealView', ''], ['feedView', ''], ['mapView', '']].forEach(function (v) {
+    [['unitView', ''], ['dealView', ''], ['mapView', '']].forEach(function (v) {
       var d = document.createElement('div'); d.id = v[0]; d.className = 'ux'; d.style.display = 'none'; before.parentNode.insertBefore(d, before);
     });
     var tiles = document.querySelector('.dn-tiles');
     var ICON = {
       unit: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/><circle cx="18" cy="6" r="2.4"/>',
       deal: '<path d="M7 4h10v16H7z"/><path d="M10 9l1.5 1.5L14 8M10 14h4"/>',
-      feed: '<path d="M4 18 9 12l4 3 7-8"/><path d="M15 7h5v5"/>',
       map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>'
     };
-    [['map', 'Map'], ['unit', 'Unit'], ['deal', 'Deals'], ['feed', 'Sales Feed']].forEach(function (x) {
+    [['map', 'Map'], ['unit', 'Unit'], ['deal', 'Deals']].forEach(function (x) {
       if (tiles) {
         var a = document.createElement('a'); a.id = 'd' + cap(x[0]); a.setAttribute('onclick', "tab('" + x[0] + "')");
         a.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[x[0]] + '</svg><span>' + x[1] + '</span>'; tiles.appendChild(a);
@@ -35,20 +33,19 @@
     var foot = $('moreFoot');
     [['map', 'Map', 'Villas for sale on each cluster map'],
      ['unit', 'Unit', 'Owner, prices, resales and a valuation for one villa'],
-     ['deal', 'Deals', 'Offer, Form F, Emaar NOC and transfer, with the documents'],
-     ['feed', 'Sales Feed', 'New Oasis sales to add to the tracker']].forEach(function (x) {
+     ['deal', 'Deals', 'Offer, Form F, Emaar NOC and transfer, with the documents']].forEach(function (x) {
       var b = document.createElement('button'); b.className = 'sheet-opt'; b.id = 't' + cap(x[0]);
       b.setAttribute('onclick', "toggleMore(false);tab('" + x[0] + "')");
       b.innerHTML = '<b>' + x[1] + '</b><span>' + x[2] + '</span>'; foot.parentNode.insertBefore(b, foot);
     });
     // menu order Baraa chose (14 Dec): All Owners last. The phone's More list follows it; its bottom bar stays as it is.
-    var ORDER = ['Home', 'List', 'Pipe', 'Leads', 'Inq', 'Map', 'Tools', 'Unit', 'Deal', 'Todo', 'Feed', 'Res', 'Own'];
+    var ORDER = ['Home', 'List', 'Pipe', 'Leads', 'Inq', 'Map', 'Tools', 'Unit', 'Deal', 'Todo', 'Res', 'Own'];
     if (tiles) ORDER.forEach(function (k) { if ($('d' + k)) tiles.appendChild($('d' + k)); });
     ORDER.forEach(function (k) { var b = $('t' + k); if (b && b.parentNode === foot.parentNode && b.classList.contains('sheet-opt')) foot.parentNode.insertBefore(b, foot); });
     var base = window.tab;
     window.tab = function (t) {
-      var mine = t === 'unit' || t === 'deal' || t === 'feed' || t === 'map';
-      ['unit', 'deal', 'feed', 'map'].forEach(function (k) {
+      var mine = t === 'unit' || t === 'deal' || t === 'map';
+      ['unit', 'deal', 'map'].forEach(function (k) {
         $(k + 'View').style.display = k === t ? '' : 'none';
         $('t' + cap(k)).className = 'sheet-opt' + (k === t ? ' on' : '');
         if ($('d' + cap(k))) $('d' + cap(k)).className = k === t ? 'on' : '';
@@ -59,7 +56,7 @@
       ['dHome', 'dList', 'dPipe', 'dLeads', 'dOwn', 'dInq', 'dTodo', 'dTools', 'dRes', 'tList', 'tPipe', 'tLeads', 'tTools'].forEach(function (id) { if ($(id)) $(id).className = ''; });
       ['tTodo', 'tOwn', 'tInq', 'tRes'].forEach(function (id) { if ($(id)) $(id).className = 'sheet-opt'; });
       $('tMore').className = 'on'; $('deskWrap').style.display = 'none';
-      if (t === 'unit') drawUnit(); else if (t === 'deal') drawDeals(); else if (t === 'map') { if (window.mpDraw) mpDraw(); } else drawFeed();
+      if (t === 'unit') drawUnit(); else if (t === 'deal') drawDeals(); else if (window.mpDraw) mpDraw();
     };
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -441,76 +438,6 @@
       };
       r.readAsDataURL(f);
     });
-  };
-
-  /* ---------- Sales feed ---------- */
-  function drawFeed() {
-    var v = $('feedView');
-    v.innerHTML = '<div class="ux-row"><span class="eye">Sales since</span><select id="fdDays" onchange="fdLoad(+this.value)">' +
-      [[30, '30 days'], [60, '60 days'], [120, '4 months'], [365, '12 months'], [730, '2 years']].map(function (o) {
-        return '<option value="' + o[0] + '"' + (o[0] === feedDays ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') +
-      '</select></div><div id="fdOut"><div class="state">Checking the latest sales against the tracker…</div></div>';
-    fdLoad(feedDays);
-  }
-  window.fdLoad = function (days) {
-    feedDays = days || feedDays;
-    run('getSalesFeed', [feedDays]).then(function (f) { FEED = f; fdDraw(); })
-      .catch(function (e) { if ($('fdOut')) $('fdOut').innerHTML = '<div class="state">Could not load the sales: ' + errTxt(e) + '</div>'; });
-  };
-  function line(x, extra) {
-    return '<div class="fd-t"><b>' + esc(x.cl) + (x.u ? ' · ' + villaWord(x.cl) + ' ' + esc(x.u) : '') + '</b><span>' + mil(x.price) + ' · ' + dstr(x.date) + ' · ' +
-      (x.resale ? 'Resale' : 'Emaar sale') + ' · ' + int(x.bua) + ' sq ft BUA</span>' + (extra || '') + '</div>';
-  }
-  function listedTxt(x) { return x.listed ? '<span class="fd-flag">Listed villa sold' + (x.st ? ' · status ' + esc(x.st) : '') + (x.ask ? ' · asking ' + esc(askShow(x.ask)) : '') + '</span>' : ''; }
-  function fdDraw() {
-    var f = FEED, b = $('fdOut'); if (!f || !b) return;
-    var h = '<div class="list-note ux-left">From Dubai Land Department records, as published by Property Finder, in the sales file on baraanoura.com. Newest sale in the file: <b>' +
-      dstr(f.latest) + '</b>. A sale is placed on a villa only when it is the one villa in its cluster with that plot and BUA.</div>';
-    h += '<div class="fd-kpis"><div><b>' + f.write.length + '</b><span>Ready to add</span></div><div><b>' + f.have + '</b><span>Already in</span></div><div><b>' +
-      (f.many.length + f.none.length + f.check.length + f.newer.length) + '</b><span>Not placed</span></div></div>';
-    h += '<div class="eye ux-sec">Ready to Add (' + f.write.length + ')</div>';
-    if (!f.write.length) h += '<div class="list-note ux-left">Nothing new to add. Every sale since ' + dstr(f.since) + ' that can be placed on one villa is already in the tracker.</div>';
-    else {
-      h += f.write.map(function (x, i) {
-        return '<div class="fd-r"><label class="fd-c"><input type="checkbox" id="fdW' + i + '" checked></label>' + line(x,
-          '<span class="fd-now">Tracker now: ' + esc(x.rpRaw ? askTxt(x.rpRaw) + (x.td ? ' on ' + dstr(x.td) : '') : 'no resale') + '</span>' + listedTxt(x) +
-          (x.listed && /^(sale|distress)$/i.test(x.st) ? '<label class="fd-sold"><input type="checkbox" id="fdS' + i + '" checked> Set status to Sold</label>' : '')) + '</div>';
-      }).join('') +
-      '<div class="list-note ux-left">Writes Resale Price, Transaction Date and a line in Listing/Notes for each ticked villa. Nothing is sent to anyone.</div>' +
-      '<button class="btn btn-solid" id="fdGo" onclick="fdWrite()">Write Ticked Sales to the Tracker</button>';
-    }
-    var sec = function (title, arr, fn, note) {
-      if (!arr.length) return '';
-      return '<details class="fd-sec"><summary>' + title + ' (' + arr.length + ')</summary>' + (note ? '<div class="list-note ux-left">' + note + '</div>' : '') +
-        arr.slice(0, 60).map(function (x) { return '<div class="fd-r">' + line(x, fn ? fn(x) : '') + '</div>'; }).join('') + '</details>';
-    };
-    h += sec('Check by Hand', f.check, function (x) { return '<span class="fd-now">' + esc(x.why || '') + ': ' + esc(x.rpRaw) + '</span>' + listedTxt(x); });
-    h += sec('Tracker Has a Later Sale', f.newer, function (x) { return '<span class="fd-now">Tracker: ' + esc(askTxt(x.rpRaw)) + ' on ' + dstr(x.td) + '</span>'; });
-    h += sec('Several Villas Fit', f.many, function (x) { return '<span class="fd-now">Same plot and BUA: ' + esc(villaWord(x.cl).toLowerCase()) + 's ' + esc((x.units || []).join(', ')) + '</span>'; },
-      'These villas share the exact plot and BUA, so the records cannot say which one sold.');
-    h += sec('Emaar First Sales', f.dev, function (x) { return listedTxt(x); }, 'Sales by Emaar, shown for information only.');
-    h += sec('No Villa With That Size', f.none, null, 'No villa in the tracker has this plot and BUA.');
-    h += '<label class="fd-auto"><input type="checkbox"' + (f.auto ? ' checked' : '') + ' onchange="fdAuto(this)"> Add new resales by myself every morning (only ones placed on exactly one villa)</label>';
-    b.innerHTML = h;
-  }
-  window.fdWrite = function () {
-    var f = FEED, btn = $('fdGo'); if (!f) return;
-    var items = f.write.map(function (x, i) {
-      if (!$('fdW' + i).checked) return null;
-      return { row: x.row, cl: x.cl, trackerCl: x.trackerCl, u: x.u, price: x.price, date: x.date, markSold: !!($('fdS' + i) && $('fdS' + i).checked) };
-    }).filter(Boolean);
-    if (!items.length) { toast('Nothing ticked'); return; }
-    if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.textContent = 'Tap again to write ' + items.length + ' sale' + (items.length > 1 ? 's' : ''); setTimeout(function () { if (btn) { delete btn.dataset.sure; btn.textContent = 'Write Ticked Sales to the Tracker'; } }, 6000); return; }
-    btn.disabled = true; btn.textContent = 'Writing…';
-    run('applySalesFeed', [items]).then(function (r) {
-      toast('✓ ' + r.written.length + ' written' + (r.skipped.length ? ', ' + r.skipped.length + ' skipped (changed in the tracker)' : ''));
-      UB = null; UBload = null; fdLoad(feedDays);
-      if (typeof loadAll === 'function') try { loadAll(true, true); } catch (e) {}
-    }).catch(function (e) { btn.disabled = false; btn.textContent = 'Write Ticked Sales to the Tracker'; toast('Not written: ' + ((e && e.message) || e)); });
-  };
-  window.fdAuto = function (el) {
-    run('setSalesFeedAuto', [el.checked]).then(function (on) { toast(on ? 'New resales will be added every morning' : 'Daily adding is off'); if (FEED) FEED.auto = on; })
-      .catch(function (e) { el.checked = !el.checked; toast('Not changed: ' + ((e && e.message) || e)); });
   };
 
   setup();
