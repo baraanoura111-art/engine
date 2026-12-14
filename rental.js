@@ -29,7 +29,7 @@
     var d = new Date();
     return { no: 'AXC-', date: iso(d), start: '', end: '', endMode: 'year',
       ownerName: '', ownerEid: '', ownerMob: '', ownerEmail: '', tenName: '', tenEid: '', tenMob: '', tenEmail: '',
-      cl: '', u: '', building: '', propno: '', plot: '', type: '', area: '', location: '', dewa: '',
+      cl: '', u: '', building: '', propno: '', plot: '', type: '', area: '', location: LOC, dewa: '',
       rent: '', dep: '5', depCustom: '', pay: 'Cheques', cheques: '4', extra: '' };
   }
   function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
@@ -37,6 +37,7 @@
   function dmy(s) { if (!s) return ''; var p = s.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }
   function int(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function num(v) { var t = String(v || '').trim().toUpperCase().replace(/,/g, ''), m = parseFloat(t.replace(/[^0-9.]/g, '')); if (isNaN(m)) return 0; if (/M$/.test(t)) m *= 1e6; else if (/K$/.test(t)) m *= 1e3; return m; }
+  var LOC = 'Me\'Aisem Second';
   function q(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
 
   /* End date: one year after the start, less a day. Period in words from the two dates. */
@@ -211,7 +212,7 @@
       fld('Plot no.', inp('plot', 'Title deed')) +
       fld('Property type', inp('type', 'Villa - 4 Bed')) +
       fld('Property area', inp('area', '542.87 Sq.M')) +
-      fld('Location', inp('location', 'The Oasis, Dubai')) +
+      fld('Location', inp('location', LOC)) +
       fld('DEWA premise no.', inp('dewa', '9 digits', 'text', '', 'numeric'), readBtn('dewa', 'Bill')) + '</div>';
 
     h += secR('Payment', '') + '<div class="rt-g">' +
@@ -269,7 +270,7 @@
     if (!U || !F.cl || !F.u) return;
     var u = U.filter(function (x) { return x.cl === F.cl && String(x.u).trim() === String(F.u).trim(); })[0];
     var word = /lavita/i.test(F.cl) ? 'Mansion' : 'Villa';
-    F.building = F.cl + ', The Oasis'; F.propno = String(F.u).trim(); if (!F.location) F.location = 'The Oasis, Dubai';
+    F.building = F.cl + ', The Oasis'; F.propno = String(F.u).trim(); F.location = LOC;
     if (u) {
       if (u.beds) F.type = word + ' - ' + u.beds + ' Bed';
       else if (!F.type) F.type = word;
@@ -360,9 +361,20 @@
   function readEid(t) {
     var out = {}, L = lines(t);
     L.forEach(function (l) { if (out.eid) return; var d = l.replace(/[Oo]/g, '0').replace(/[^0-9]/g, ''), i = d.indexOf('784'); if (i >= 0 && d.length - i >= 15) out.eid = fmtEid(d.substr(i, 15)); });
+    var STOP = /\b(nationality|sex|gender|date|birth|card|id\s*number|identity|expiry|issuing|signature|employer|occupation)\b.*$/i;
     for (var i = 0; i < L.length; i++) {
-      var m = L[i].match(/^\W*name\s*[:.;]?\s*(.*)$/i);
-      if (m) { var v = cleanName(m[1]); if (v.length < 4 && L[i + 1] && !/\d/.test(L[i + 1])) v = cleanName(L[i + 1]); if (v.split(' ').length >= 2) { out.name = v; break; } }
+      var m = L[i].match(/\bname\s*[:.;]?\s*(.*)$/i);
+      if (m && !/(employer|company|father|mother)\s*name/i.test(L[i])) {
+        var v = cleanName(m[1].replace(STOP, ''));
+        if (v.length < 4 && L[i + 1] && !/\d/.test(L[i + 1])) v = cleanName(L[i + 1].replace(STOP, ''));
+        if (v.split(' ').length >= 2) { out.name = v; break; }
+      }
+    }
+    if (!out.name) { /* back of the card: machine-readable line SURNAME<<GIVEN<NAMES */
+      for (var j = 0; j < L.length; j++) {
+        var z = L[j].replace(/\s/g, '').replace(/[«‹]/g, '<'), mz = z.match(/^([A-Z]+(?:<[A-Z]+)*)<<([A-Z]+(?:<[A-Z]+)*)(?:<|$)/);
+        if (mz && !/\d/.test(z) && mz[1].length > 1 && mz[2].length > 1) { out.name = cleanName((mz[2].replace(/</g, ' ') + ' ' + mz[1].replace(/</g, ' ')).toLowerCase()); break; }
+      }
     }
     return out;
   }
@@ -392,11 +404,48 @@
     clusters().forEach(function (c) { if (c.length > best.length && flat.indexOf(c.toLowerCase()) >= 0) best = c; });
     return best;
   }
+  /* Text of a photo or a PDF. A PDF with its own text is read directly; a scanned PDF (or one whose text misses
+     what this button needs) has its pages drawn and read like a photo. */
+  function isPdf(f) { return /pdf/i.test(f.type || '') || /\.pdf$/i.test(f.name || ''); }
+  function enough(kind, t) {
+    if (kind === 'owner' || kind === 'tenant') { var e = readEid(t); return e.name && e.eid; }
+    if (kind === 'dewa') return !!readDewa(t).dewa;
+    var d = readDeed(t); return d.plot && d.name;
+  }
+  function ocr(src) { return worker().then(function (w) { return w.recognize(src); }).then(function (r) { return (r && r.data && r.data.text) || ''; }); }
+  function pageLines(tc) {
+    var rows = [];
+    tc.items.forEach(function (it) {
+      if (!it.str || !it.str.trim()) return;
+      var y = it.transform[5], x = it.transform[4], r = rows.filter(function (q) { return Math.abs(q.y - y) < 3; })[0];
+      if (!r) { r = { y: y, items: [] }; rows.push(r); } r.items.push({ x: x, s: it.str });
+    });
+    rows.sort(function (a, b) { return b.y - a.y; });
+    return rows.map(function (r) { return r.items.sort(function (a, b) { return a.x - b.x; }).map(function (i) { return i.s; }).join(' ').replace(/\s+/g, ' '); }).join('\n');
+  }
+  function docText(f, kind) {
+    if (!isPdf(f)) return ocr(f);
+    return f.arrayBuffer().then(function (buf) { return pdfjs().then(function (P) { return P.getDocument({ data: new Uint8Array(buf) }).promise; }); }).then(function (doc) {
+      var ps = []; for (var n = 1; n <= Math.min(doc.numPages, 4); n++) ps.push(doc.getPage(n));
+      return Promise.all(ps);
+    }).then(function (pages) {
+      return Promise.all(pages.map(function (pg) { return pg.getTextContent().then(pageLines); })).then(function (txt) {
+        var t = txt.join('\n');
+        if (enough(kind, t)) return t;
+        return pages.reduce(function (pr, pg) {
+          return pr.then(function (acc) {
+            var vp = pg.getViewport({ scale: 2.5 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+            return pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise.then(function () { return ocr(c); }).then(function (o) { return acc + '\n' + o; });
+          });
+        }, Promise.resolve(t));
+      });
+    });
+  }
   window.rtRead = function (kind, inp) {
     var f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
-    READING = kind; rtDraw(); toast('Reading the photo on this device…');
-    worker().then(function (w) { return w.recognize(f); }).then(function (r) {
-      var t = r && r.data && r.data.text || '', got = [], miss = [];
+    READING = kind; rtDraw(); toast('Reading on this device…');
+    docText(f, kind).then(function (t) {
+      var got = [], miss = [];
       function put(k, v, label) { if (v) { F[k] = v; got.push(label); } else miss.push(label); }
       if (kind === 'owner' || kind === 'tenant') { var e = readEid(t), pre = kind === 'owner' ? 'owner' : 'ten'; put(pre + 'Name', e.name, 'name'); put(pre + 'Eid', e.eid, 'ID number'); }
       else if (kind === 'dewa') { put('dewa', readDewa(t).dewa, 'premise number'); }
@@ -410,15 +459,15 @@
       OUT = null; READING = ''; rtDraw();
       toast(got.length ? '✓ Filled ' + got.join(' and ') + (miss.length ? '. Could not read the ' + miss.join(' and ') : '') + '. Check them before making the contract.'
                        : 'Could not read the ' + miss.join(' and ') + '. A sharper, straight photo helps, or type it in.');
-    }).catch(function (e) { READING = ''; rtDraw(); toast((e && e.message) || 'The photo could not be read'); });
+    }).catch(function (e) { READING = ''; rtDraw(); toast((e && e.message) || 'The file could not be read'); });
   };
   function docBtn(kind, label) {
     return '<label class="rt-doc' + (READING === kind ? ' busy' : '') + '">' + (READING === kind ? 'Reading…' : label) +
-      '<input type="file" accept="image/*" onchange="rtRead(\'' + kind + '\',this)" hidden' + (READING ? ' disabled' : '') + '></label>';
+      '<input type="file" accept="image/*,application/pdf,.pdf" onchange="rtRead(\'' + kind + '\',this)" hidden' + (READING ? ' disabled' : '') + '></label>';
   }
   function readBtn(kind, label) {
     return '<label class="rt-read' + (READING === kind ? ' busy' : '') + '">' + (READING === kind ? 'Reading…' : label) +
-      '<input type="file" accept="image/*" onchange="rtRead(\'' + kind + '\',this)" hidden' + (READING ? ' disabled' : '') + '></label>';
+      '<input type="file" accept="image/*,application/pdf,.pdf" onchange="rtRead(\'' + kind + '\',this)" hidden' + (READING ? ' disabled' : '') + '></label>';
   }
-  window.OasisRental = { locate: locate, contractValue: function () { return contractValue(); }, readEid: readEid, readDewa: readDewa, readDeed: readDeed, period: period, autoEnd: autoEnd, addendum: addendum, fmtEid: fmtEid, fmtMob: fmtMob, MAP: MAP };
+  window.OasisRental = { locate: locate, docText: docText, contractValue: function () { return contractValue(); }, readEid: readEid, readDewa: readDewa, readDeed: readDeed, period: period, autoEnd: autoEnd, addendum: addendum, fmtEid: fmtEid, fmtMob: fmtMob, MAP: MAP };
 })();
