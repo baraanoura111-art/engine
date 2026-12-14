@@ -311,6 +311,7 @@
   .td-d { display:block; font-size:11px; color:var(--muted); text-decoration:none; margin-top:2px; }
   .td-x { flex:none; background:none; border:0; color:var(--muted); font-size:18px; line-height:1; padding:2px 4px; cursor:pointer; }
   .td-x:hover { color:#F0A69F; }
+  .uf-more.td-dn { margin-top:24px; font-size:10.5px; letter-spacing:.3em; text-transform:uppercase; color:var(--sage); }
   .tabs.five button { font-size:9.5px; letter-spacing:.08em; padding:11px 1px; }
 
   /* Tools tab (Telegram bot) */
@@ -536,8 +537,8 @@
   body.desk #toolsView, body.desk #leadsView, body.desk #inqView, body.desk #todoView, body.desk #resView, body.desk #pipeView { max-width:none; }
   body.desk .wrap { min-height:100vh; box-sizing:border-box; }
   /* full-width pages: cards flow in columns */
-  body.desk #inqList, body.desk #tdList { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; align-items:start; }
-  body.desk #inqList > :not(.inq), body.desk #tdList > :not(.td-row) { grid-column:1 / -1; }
+  body.desk #tdList { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:14px; align-items:start; }
+  body.desk #tdList > :not(.td-row) { grid-column:1 / -1; }
   /* leads: full-width list, one row per lead */
   body.desk .lead { display:grid; grid-template-columns:minmax(220px,1.1fr) minmax(0,2fr) 230px auto; gap:4px 24px; align-items:center; padding:14px 6px; }
   body.desk .lead .ln { grid-column:1; grid-row:1; } body.desk .lead .lm { grid-column:1; grid-row:2; margin:0; }
@@ -545,7 +546,11 @@
   body.desk .lead .lb { grid-column:3; grid-row:1 / span 2; margin:0; }
   body.desk .lead .ls { grid-column:4; grid-row:1 / span 2; margin:0; flex-wrap:nowrap; }
   body.desk .lead:hover { background:var(--surface); }
-  body.desk .inq { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:0; }
+  body.desk .inq { display:grid; grid-template-columns:minmax(160px,240px) minmax(0,1fr) 380px; gap:2px 20px; align-items:center; padding:10px 8px; }
+  body.desk .inq:hover { background:var(--surface); }
+  body.desk .inq-top { flex-direction:column; align-items:flex-start; gap:1px; } body.desk .inq-top b { max-width:100%; }
+  body.desk .inq-req { margin:0; } body.desk .inq-b .mini { height:34px; }
+  body.desk .inq > .inq-res, body.desk .inq > .sl-slot { grid-column:1 / -1; }
   body.desk .inq.done { opacity:.7; }
   body.desk #tdList { grid-template-columns:repeat(auto-fill, minmax(420px, 1fr)); gap:0 28px; }
   body.desk .td-chk { width:22px; height:22px; } body.desk .td-x { min-width:34px; min-height:34px; font-size:18px; }
@@ -673,12 +678,17 @@
   .inq-two { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
   .inq-form input, .inq-form textarea { width:100%; min-height:44px; padding:10px 12px; font:inherit; font-size:14px; color:var(--ink); background:var(--bg); border:1px solid var(--box); border-radius:12px; height:auto; resize:vertical; box-sizing:border-box; }
   .inq-form input:focus, .inq-form textarea:focus { outline:none; border-color:var(--sage); }
-  .inq { padding:12px 0 14px; border-top:1px solid var(--line); }
-  .inq-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; }
-  .inq-top b { display:block; font-weight:400; font-size:15px; } .inq-top span { font-size:12px; color:var(--muted); }
-  .inq-req { margin:6px 0 10px; font-size:14px; color:var(--sage); white-space:pre-wrap; }
-  .inq-b { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:6px; }
-  .inq-b .mini { width:100%; min-width:0; height:44px; font-size:10.5px; letter-spacing:.06em; }
+  .inq { padding:9px 0 10px; border-top:1px solid var(--line); }
+  .inq-top { display:flex; align-items:baseline; gap:8px; min-width:0; }
+  .inq-top b { flex:none; max-width:60%; font-weight:400; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .inq-top span { min-width:0; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .inq-req { margin:3px 0 8px; font-size:13px; line-height:1.4; color:var(--sage); white-space:pre-wrap; cursor:pointer;
+             display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .inq-req.full { display:block; -webkit-line-clamp:unset; }
+  .inq-b { display:grid; grid-template-columns:1.5fr 1fr 1fr auto; gap:6px; align-items:center; }
+  .inq-b .td-x { min-width:32px; min-height:36px; font-size:18px; }
+  @media (max-width:520px) { .inq-see { display:none; } }
+  .inq-b .mini { width:100%; min-width:0; height:36px; font-size:10px; letter-spacing:.06em; }
   .inq-b .mini { background:transparent; color:var(--ink); border:1px solid var(--box); }
   .inq-b .mini.off { color:var(--muted); }
   .inq-b .mini.pri { background:var(--sage-btn); border-color:var(--sage-btn); color:#161514; }
@@ -737,7 +747,7 @@
   .pill.mute { color:#8d857a; border-color:#2f2b26; } .pill.soft { color:var(--sage); border-color:var(--box); }
   .li-t .pin { font-size:12px; }
   @media (max-width:340px) { .li-t .li-name { font-size:15px; } .li-pills .pill { font-size:9px; padding:1px 6px; } .li-sub { font-size:12px; } }
-  @media (max-width:340px) { .inq-b { grid-template-columns:1fr 1fr; } .inq-b .mini.pri { grid-column:1 / -1; } .inq-two { grid-template-columns:1fr; } }
+  @media (max-width:340px) { .inq-b { grid-template-columns:1fr 1fr auto; } .inq-b .mini.pri { grid-column:1 / -1; } .inq-two { grid-template-columns:1fr; } }
   .inq.done .inq-top b, .inq.done .inq-req { color:var(--muted); }
   @media (max-width:340px) { .act-row .mini, .act-row a.mini { font-size:9.5px; letter-spacing:.02em; padding:0 2px; } .mini .stp { margin-left:3px; padding:0 3px; font-size:9px; } .qchip { font-size:12px; } }
 </style>
@@ -1100,7 +1110,7 @@
    * ========================================================= */
   var O = [], G = [], GD = [], T = null, stats = { sentToday: 0, cap: 30, today: '' }, sheetUrl = '', VIEWS = [];
   var skips = {}, current = null, pageSize = 20, mode = 'list', loaded = false;
-  var STATUSES = ['DND', 'Sale', 'Handover', 'Not Selling', 'Sold'];
+  var STATUSES = ['DND', 'Sale', 'Distress', 'Handover', 'Not Selling', 'Sold'];
   var isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   /* Desktop layout: side menu, Home dashboard, contacts in two panes (list + open owner). Phone and sheet sidebar unchanged. */
   var isDesk = false;
@@ -1931,12 +1941,12 @@
     var open = INQ.filter(function (x) { return !x.d; }), done = INQ.filter(function (x) { return x.d; });
     var card = function (x) {
       var q = '\'' + esc(x.id) + '\'';
-      return '<div class="inq' + (x.d ? ' done' : '') + '" id="inq_' + esc(x.id) + '"><div class="inq-top"><div><b>' + esc(x.client || 'Client') + '</b><span>' + esc([x.phone, dfmt(x.a)].filter(Boolean).join(' · ')) + '</span></div>' +
-        '<button class="td-x" onclick="inqDel(' + q + ')" title="Delete" aria-label="Delete">×</button></div>' +
-        '<div class="inq-req">' + esc(x.req) + '</div>' +
-        '<div class="inq-b"><button class="mini pri" onclick="inqMatch(' + q + ')">' + (inqRes[x.id] ? 'Search Again' : 'See Matching Villas') + '</button>' +
+      return '<div class="inq' + (x.d ? ' done' : '') + '" id="inq_' + esc(x.id) + '"><div class="inq-top"><b>' + esc(x.client || 'Client') + '</b><span>' + esc([x.phone, dfmt(x.a)].filter(Boolean).join(' · ')) + '</span></div>' +
+        '<div class="inq-req" onclick="this.classList.toggle(\'full\')" title="Tap to see all">' + esc(x.req) + '</div>' +
+        '<div class="inq-b"><button class="mini pri" onclick="inqMatch(' + q + ')">' + (inqRes[x.id] ? 'Search Again' : '<span class="inq-see">See </span>Matching Villas') + '</button>' +
           (x.wa ? '<button class="mini" onclick="inqWA(' + q + ')">WhatsApp</button>' : '<button class="mini off" disabled>No Phone</button>') +
-          '<button class="mini" onclick="inqDone(' + q + ')">' + (x.d ? 'Reopen' : 'Done') + '</button></div>' +
+          '<button class="mini" onclick="inqDone(' + q + ')">' + (x.d ? 'Reopen' : 'Done') + '</button>' +
+          '<button class="td-x" onclick="inqDel(' + q + ')" title="Delete" aria-label="Delete">×</button></div>' +
         (inqRes[x.id] ? '<div class="inq-res">' + inqRes[x.id] + '</div>' : '') + '<div class="sl-slot">' + shortBar(x) + '</div></div>';
     };
     setTimeout(function () { Object.keys(inqSel).forEach(function (k) { (inqSel[k] || []).forEach(function (i) { var cb = document.querySelector('#inqList input[data-i="' + i + '"]'); if (cb) cb.checked = true; }); }); }, 0);
@@ -2181,7 +2191,7 @@
   }
 
   /* ---------- To Do: tasks saved in the tracker's "To Do" tab ---------- */
-  var TODOS = null, tdTmp = 0;
+  var TODOS = null, tdTmp = 0, tdShowDone = false;
   function loadTodos() {
     drawTodos();
     google.script.run.withSuccessHandler(function (list) { TODOS = list || []; drawTodos(); })
@@ -2232,7 +2242,8 @@
       .sort(function (a, b) { return (b.dn || '') < (a.dn || '') ? -1 : 1; });
     $('tdList').innerHTML = '<div class="td-sec">To Do · ' + open.length + '</div>' +
       (open.length ? open.map(tdRow).join('') : '<div class="list-note" style="text-align:left;margin:8px 0 0">Nothing to do. Add a task above.</div>') +
-      (done.length ? '<div class="td-sec" style="margin-top:28px">Done · ' + done.length + '</div>' + done.map(tdRow).join('') : '');
+      (done.length ? '<button class="uf-more td-dn' + (tdShowDone ? ' open' : '') + '" onclick="tdShowDone=!tdShowDone;drawTodos()">' +
+        '<span>Done · ' + done.length + '</span><i>›</i></button>' + (tdShowDone ? done.map(tdRow).join('') : '') : '');
   }
 
   /* ---------- Filters (same as the Villa Finder on baraanoura.com) ---------- */
