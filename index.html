@@ -392,6 +392,7 @@
   .val-done a { display:flex; align-items:center; justify-content:center; height:36px; border-radius:12px; border:1px solid var(--box);
                 color:var(--ink); text-decoration:none; font-size:11px; letter-spacing:.1em; text-transform:uppercase; }
   .val-done a.pri { background:var(--sage-btn); border-color:var(--sage-btn); color:#161514; }
+  .val-done a { cursor:pointer; }
 
 
   /* App: safe areas + login */
@@ -604,7 +605,9 @@
   body.desk .li.open .li-panel { padding-top:0 !important; }
   .dk-tiles { display:none; } body.desk .dk-tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:18px 0 16px; }
   .dk-tiles div { background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:11px 14px; min-width:0; }
-  .dk-tiles span { display:block; font-size:12px; color:var(--muted); } .dk-tiles b { display:block; margin-top:3px; font-weight:300; font-size:18px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dk-tiles span { display:block; font-size:12px; color:var(--muted); }
+  /* full values: wrap at spaces instead of cutting off with "…", a little smaller on narrower laptop windows */
+  .dk-tiles b { display:block; margin-top:3px; font-weight:300; font-size:clamp(14px, 1.2vw, 18px); line-height:1.25; color:var(--ink); white-space:normal; overflow-wrap:break-word; }
   .dk-tiles .ask b { color:var(--sage); }
   body.desk .dk-eye { letter-spacing:.06em; text-transform:none; font-size:14px; color:var(--muted); }
   body.desk .dk-tags { flex-direction:row; align-items:center; } body.desk .dk-tags .dk-x { margin:0 0 0 4px; }
@@ -653,6 +656,17 @@
   .st-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; border-top:1px solid var(--line); margin-top:6px; padding-top:4px; font-size:13px; color:var(--muted); }
   .st-foot a { color:var(--sage); cursor:pointer; min-height:44px; display:flex; align-items:center; }
   .st-foot label { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+  /* message preview: see and edit the text before WhatsApp or email opens */
+  .pv-l { display:block; font-size:10px; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin:10px 0 5px; }
+  .pv-in { width:100%; min-height:44px; padding:10px 12px; font:inherit; font-size:14px; color:var(--ink); background:var(--bg); border:1px solid var(--box); border-radius:12px; box-sizing:border-box; }
+  .pv-in:focus { outline:none; border-color:var(--sage); }
+  .sheet textarea.pv-msg { height:min(40vh, 300px); min-height:150px; resize:vertical; font-size:14px; box-sizing:border-box; }
+  .pv-file { display:flex; align-items:center; gap:10px; margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; font-size:13px; color:var(--ink); }
+  .pv-file .ic { flex:none; font-size:10px; letter-spacing:.1em; color:#161514; background:var(--sage-btn); border-radius:6px; padding:4px 6px; }
+  .pv-file span { min-width:0; overflow-wrap:anywhere; }
+  .pv-hint { font-size:12px; color:var(--muted); margin-top:6px; line-height:1.4; }
+  .pv-b { display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-top:12px; }
+  .pv-b .btn { margin-top:0; }
   .st-auto { font-size:11px; letter-spacing:.24em; text-transform:uppercase; color:var(--sage); margin:-6px 0 6px; }
   #laterBox { gap:6px; flex-wrap:wrap; padding:6px 0 4px; }
   .inq-form { background:var(--surface); border:1px solid var(--box); border-radius:12px; padding:12px; margin-bottom:18px; }
@@ -1353,10 +1367,10 @@
     updateStats();
     run('logWhatsAppRows', [rowsOf(g), step, tpl], function () { toast('✓ WhatsApp logged · ' + g.n + (g.rows.length > 1 ? ' (' + g.rows.length + ' villas)' : '')); }, 'WhatsApp');
   }
-  function doEmail(g, n) {
+  function doEmail(g, n, msg) {
     if (!g.e) return;
     var step = n || nextEM(g);
-    window.open(mailUrl(g, mailParts(g, step)), '_blank');
+    window.open(mailUrl(g, msg || mailParts(g, step)), '_blank');
     g.em = 1; setRows(g, 'em', 1); setRows(g, 'edt', stats.today); g.edt = stats.today;
     g.es = Math.max(g.es || 0, step); g.rows.forEach(function (o) { o.es = Math.max(o.es || 0, step); });
     run('logEmailRows', [rowsOf(g), step], function () { toast('✓ Email ' + step + ' logged · ' + g.n); }, 'email');
@@ -1519,7 +1533,6 @@
     ['Compare', 'palmiera 1 17 vs 22'],
     ['Shortlist', 'palmiera 1 17 and 18'],
     ['Search', 'palace 4 beds with basement under 15M'],
-    ['Post', '/post\nWhy Buy in The Oasis\nPrivate canals, lagoons and green spaces.\n- Direct access to Sheikh Zayed Bin Hamdan'],
     ['Help', '/help']
   ];
   var toolFiles = [], toolBusy = false, botT = null;
@@ -1529,7 +1542,13 @@
     if (!$('tOut').innerHTML) $('tOut').innerHTML = '<div class="list-note">Type what you would send the bot, or tap an example. Posters and PDFs come back here, ready to share.</div>';
   }
   function tGrow() { var t = $('tq'); t.style.height = 'auto'; if (!t.value || !t.offsetParent) { t.style.height = ''; return; } t.style.height = Math.min(t.scrollHeight + 2, 220) + 'px'; }
-  function tKey(e) { if (e.key === 'Enter' && !e.shiftKey && !/^\/post/i.test($('tq').value.trim())) { e.preventDefault(); runTool(); } }
+  function tKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runTool(); } }
+  var NO_CMD = /^\/(fees1?|post)\b/i;          // /fees and /post are not used in the Engine
+  function helpTrim(t) {                         // the bot's help, without the /post and /fees parts
+    if (!/^Four things I can do/.test(t)) return t;
+    return t.replace(/^Four things/, 'Things').replace(/\n3\. Instagram content[\s\S]*?(?=\nShortcut:)/, '\n')
+      .replace(/ \(same options as \/fees: /, ' (').replace(/ *\/fees does the same[^\n]*/, '');
+  }
   function toolEx(i) {
     var ex = TOOL_EX[i][1]; $('tq').value = ex; tGrow();
     Array.prototype.forEach.call($('tChips').children, function (b, j) { b.className = 'chip2' + (j === i ? ' on' : ''); });
@@ -1538,7 +1557,7 @@
   }
   var tFilled = false;
   function tClear() { if (tFilled) { tFilled = false; $('tq').value = ''; tGrow(); } }
-  function toolRun(text) { tab('tools'); $('tq').value = text; tGrow(); tFilled = true; runTool(); }
+  function toolRun(text) { tab('tools'); $('tq').value = text; tGrow(); tFilled = false; runTool(); }
   function getTicket() {
     if (botT && botT.exp - Date.now() / 1000 > 60) return Promise.resolve(botT);
     return new Promise(function (ok, bad) {
@@ -1561,7 +1580,8 @@
   }
   function runTool() {
     var text = $('tq').value.trim(); if (!text || toolBusy) return;
-    tFilled = true;                                   // after a run, tapping the box starts fresh
+    tFilled = false;                                  // after a run, the text stays in the box
+    if (NO_CMD.test(text)) { $('tOut').innerHTML = state('<b>Not in the Engine</b>/fees and /post aren\'t used here. For a sales offer, type the unit and price, e.g. palmiera 1 17 at 12.5m.'); return; }
     toolBusy = true; $('tRun').disabled = true; $('tRun').textContent = '…';
     $('tOut').innerHTML = '<div class="state">Working on it… posters and PDFs can take up to a minute.</div>';
     getTicket().then(function (t) {
@@ -1619,7 +1639,11 @@
     }).join('') + '</div>';
   }
   function srUnit(g, cl, u) { return g.rows.filter(function (o) { return lc(o.cl) === lc(cl) && lc(o.u) === lc(u); })[0] || g.rows[0]; }
-  function srWA(i) { var x = SR[i]; if (!x || !x.g) return; doWhatsApp(x.g); toast('WhatsApp opened · ' + x.g.n); }
+  function srWA(i) {
+    var x = SR[i]; if (!x || !x.g) return; var g = x.g, n = nextWA(g);
+    msgPreview({ ch: 'wa', title: 'WhatsApp ' + n + ' · ' + STEP_NAMES[n - 1], to: g.n + ' · +' + g.p, body: waText(g, n),
+      onSend: function (s, body) { doWhatsApp(g, body, n); toast('WhatsApp opened · ' + g.n); } });
+  }
   function srFact(i) { var x = SR[i]; if (!x) return; toolRun(x.cl + ' ' + x.u); }
   function unitButtons(text) {
     var cl = '', out = [];
@@ -1652,7 +1676,7 @@
       if (it.type === 'text') {
         var sl = searchList(it.text); if (sl) return sl;
         var us = unitButtons(it.text);
-        return '<div class="tres"><pre>' + esc(it.text) + '</pre>' + (us.length ? '<div class="tunits">' + us.map(function (u) {
+        return '<div class="tres"><pre>' + esc(helpTrim(it.text)) + '</pre>' + (us.length ? '<div class="tunits">' + us.map(function (u) {
           return '<button class="chip2" onclick="toolRun(\'' + esc(u).replace(/'/g, '') + '\')">Fact sheet · ' + esc(u.split(' ').pop()) + '</button>'; }).join('') + '</div>' : '') + '</div>';
       }
       if (it.id && !it.b64) {                    // PDF kept on the bot until you ask for it
@@ -1843,7 +1867,9 @@
   function inqWA(id) {
     var x = inqFind(id); if (!x || !x.wa) return;
     var f = (x.client || '').trim().split(/\s+/)[0] || 'there';
-    window.open(waUrl(x.wa, 'Hi ' + f + ', this is Baraa, The Oasis Specialist.\nI have a few options in The Oasis that match what you\'re looking for. When is a good time to go through them?\n\nThanks,\nBaraa\n\nbaraanoura.com'), '_blank');
+    msgPreview({ ch: 'wa', title: 'WhatsApp · inquiry', to: (x.client || 'Client') + ' · +' + x.wa,
+      body: 'Hi ' + f + ', this is Baraa, The Oasis Specialist.\nI have a few options in The Oasis that match what you\'re looking for. When is a good time to go through them?\n\nThanks,\nBaraa\n\nbaraanoura.com',
+      onSend: function (s, body) { window.open(waUrl(x.wa, body), '_blank'); } });
   }
   function inqMatch(id) {
     var x = inqFind(id); if (!x) return;
@@ -1855,10 +1881,10 @@
     }).catch(function (e) { inqRes[x.id] = state('<b>Not done</b>' + esc(String((e && e.message) || e))); drawInq(); });
   }
   /* Shortlist: tick matching villas, the bot builds one PDF (fact sheet, map, floor plan per villa),
-     it is saved to Drive with a view-only link and sent to the client on WhatsApp. No owner details. */
+     a copy is saved to Drive and the PDF itself is sent to the client on WhatsApp (no link). No owner details. */
   function shortBar(x) {
     var n = (inqSel[x.id] || []).length, L = inqLink[x.id];
-    if (L && L.url) return '<div class="sl-bar"><span>Shortlist ready · ' + L.n + ' villa' + (L.n === 1 ? '' : 's') + '</span><button class="mini pri" onclick="slSend(\'' + esc(x.id) + '\')">Send on WhatsApp</button></div>';
+    if (L && L.b64) return '<div class="sl-bar"><span>Shortlist ready · ' + L.n + ' villa' + (L.n === 1 ? '' : 's') + '</span><button class="mini pri" onclick="slSend(\'' + esc(x.id) + '\')">Send on WhatsApp</button></div>';
     if (L && L.busy) return '<div class="sl-bar"><span>Making the shortlist PDF…</span><button class="mini" disabled>Please wait</button></div>';
     if (!n) return '';
     return '<div class="sl-bar"><span>' + n + ' selected</span><button class="mini pri" onclick="slMake(\'' + esc(x.id) + '\')">Send Shortlist</button></div>';
@@ -1875,6 +1901,7 @@
     var refs = sel.map(function (i) { return SR[i]; }).filter(Boolean);
     var text = refs.map(function (r, k) { return (k && refs[k - 1].cl === r.cl ? '' : r.cl.toLowerCase() + ' ') + r.u; }).join(' & ');
     inqLink[id] = { busy: true }; slDraw(id);
+    var pdf = null;
     botAsk(text).then(function (items) {
       var doc = items.filter(function (it) { return it.type === 'document' && it.id; })[0];
       if (!doc) { var t = items.filter(function (it) { return it.type === 'text'; }).map(function (it) { return it.text; }).join(' '); throw new Error(t || 'The bot did not make a PDF.'); }
@@ -1883,19 +1910,21 @@
       });
     }).then(function (res) {
       if (!res.ok || !res.item || !res.item.b64) throw new Error(res.error || 'Could not get the PDF.');
+      pdf = res.item;
       return new Promise(function (ok, bad) { google.script.run.withSuccessHandler(ok).withFailureHandler(bad).saveShortlist(res.item.b64, x.client); });
     }).then(function (f) {
-      var n = sel.length; inqLink[id] = { url: f.url, n: n }; slDraw(id); toast('✓ Shortlist saved to Drive · Oasis Shortlists');
+      var n = sel.length, nm = /\.pdf$/i.test(pdf.name || '') ? pdf.name : 'Oasis Shortlist' + (x.client ? ' - ' + x.client : '') + '.pdf';
+      inqLink[id] = { url: f && f.url, n: n, b64: pdf.b64, name: nm }; slDraw(id); toast('✓ Shortlist saved to Drive · Oasis Shortlists');
     }).catch(function (e) { delete inqLink[id]; slDraw(id); toast('Shortlist not made: ' + String((e && e.message) || e)); });
   }
   function slDraw(id) { var x = inqFind(id), box = x && document.querySelector('#inq_' + id + ' .sl-slot'); if (box) box.innerHTML = shortBar(x); }
   function slSend(id) {
-    var x = inqFind(id), L = inqLink[id]; if (!x || !L || !L.url) return;
+    var x = inqFind(id), L = inqLink[id]; if (!x || !L || !L.b64) return;
     var f = (x.client || '').trim().split(/\s+/)[0] || 'there';
-    var msg = 'Hi ' + f + ', this is Baraa, The Oasis Specialist.\nAs promised, here is a shortlist of ' + L.n + ' villa' + (L.n === 1 ? '' : 's') + ' in The Oasis that match what you\'re looking for, with the fact sheet, location and floor plan for each:\n' + L.url +
+    var msg = 'Hi ' + f + ', this is Baraa, The Oasis Specialist.\nAs promised, here is a shortlist of ' + L.n + ' villa' + (L.n === 1 ? '' : 's') + ' in The Oasis that match what you\'re looking for, with the fact sheet, location and floor plan for each (PDF attached).' +
       '\n\nHappy to arrange viewings or answer any questions.\n\nThanks,\nBaraa\n\nbaraanoura.com';
-    window.open(waUrl(x.wa || '', msg), '_blank');
-    if (!x.wa) toast('No phone on this inquiry · pick the chat in WhatsApp');
+    msgPreview({ ch: 'wa', title: 'Shortlist · WhatsApp', to: (x.client || 'Client') + (x.wa ? ' · +' + x.wa : ' · no number, pick the chat in WhatsApp'),
+      phone: x.wa || '', body: msg, file: { name: L.name, b64: L.b64 } });
   }
   function drawInq() {
     if (!INQ) { $('inqList').innerHTML = state('Loading…'); return; }
@@ -1972,8 +2001,8 @@
   }
   function leadWA(i) {
     var l = LD.leads[i]; if (!l || !l.wa) return;
-    window.open(waUrl(l.wa, leadMsg(l)), '_blank');
-    if (l.st === 'New') leadSet(i, 'Contacted');
+    msgPreview({ ch: 'wa', title: 'WhatsApp · lead', to: (l.name || 'Lead') + ' · +' + l.wa, body: leadMsg(l),
+      onSend: function (s, body) { window.open(waUrl(l.wa, body), '_blank'); if (l.st === 'New') leadSet(i, 'Contacted'); } });
   }
   function leadSet(i, st) {
     var l = LD.leads[i]; if (!l || l.st === st) return;
@@ -2508,8 +2537,73 @@
   }
   function closeSteps() { $('stepSheet').classList.remove('open'); $('stepBg').classList.remove('open'); }
   function sendStep(ch, n) {
-    var id = stepId, g = groupById(id); closeSteps(); if (!g) return;
-    withUndo(g, ch === 'wa' ? 'wa' : 'em', (ch === 'wa' ? 'WhatsApp ' : 'Email ') + n + ' logged · ' + g.n, function () { if (ch === 'wa') waStep(id, n); else mailStep(id, n); });
+    var id = stepId, g = groupById(id); if (!g) return;
+    var wa = ch === 'wa', m = wa ? null : mailParts(g, n);
+    msgPreview({ ch: wa ? 'wa' : 'em', title: (wa ? 'WhatsApp ' : 'Email ') + n + ' · ' + STEP_NAMES[n - 1],
+      to: g.n + ' · ' + (wa ? '+' + g.p : g.e), subject: m ? m.subject : '', body: wa ? waText(g, n) : m.body,
+      back: function () { openSteps(id, ch); },
+      onSend: function (subj, body) {
+        withUndo(g, wa ? 'wa' : 'em', (wa ? 'WhatsApp ' : 'Email ') + n + ' logged · ' + g.n, function () {
+          if (wa) { doWhatsApp(g, body, n); if (capped()) { renderOne(); drawList(); } else redrawRow(id); }
+          else { doEmail(g, n, { subject: subj, body: body }); redrawRow(id); }
+        });
+      } });
+  }
+  /* ---------- Message preview: an editable box before WhatsApp or email opens ----------
+     o: { ch: 'wa' | 'em', title, to, subject, body, back(), onSend(subject, body),
+          file: { name, b64 } (sent as a PDF file), phone / email (where a file send opens) } */
+  var PV = null;
+  function msgPreview(o) {
+    var em = o.ch === 'em';
+    if (o.file) { try { o.fileObj = new File([b64Blob(o.file.b64, 'application/pdf')], o.file.name, { type: 'application/pdf' }); } catch (e) { o.fileObj = null; } }
+    PV = o;
+    var share = o.fileObj && pvCanShare(o.fileObj);
+    var h = '<div class="grab"></div><h4>' + esc(o.title) + '</h4><div class="sub2">To ' + esc(o.to) + '</div>' +
+      (em ? '<label class="pv-l" for="pvSubj">Subject</label><input class="pv-in" id="pvSubj" value="' + esc(o.subject || '') + '">' : '') +
+      '<label class="pv-l" for="pvBody">Message</label><textarea class="pv-msg" id="pvBody">' + esc(o.body) + '</textarea>' +
+      (o.file ? '<div class="pv-file"><span class="ic">PDF</span><span>' + esc(o.file.name) + '</span></div><div class="pv-hint">' +
+        (share ? (em ? 'Pick your email app next. The PDF and message go in, and the email address is copied so you can paste it in To.'
+                     : 'Pick WhatsApp next, then the chat. The PDF goes with the message, which is also copied in case WhatsApp leaves it out.')
+               : (em ? 'The PDF downloads and your email opens with this message. Drag the PDF into the email.'
+                     : 'The PDF downloads and WhatsApp opens with this message. Drag the PDF into the chat.')) + '</div>' : '') +
+      '<div class="pv-b"><button class="btn btn-line" onclick="pvBack()">' + (o.back ? 'Back' : 'Cancel') + '</button>' +
+        '<button class="btn btn-solid" onclick="pvGo()">' + (em ? 'Open Email' : 'Open WhatsApp') + '</button></div>';
+    $('stepSheet').innerHTML = h; $('stepSheet').classList.add('open'); $('stepBg').classList.add('open');
+    $('stepSheet').scrollTop = 0;
+  }
+  function pvCanShare(file) { try { return isPhone && !!navigator.canShare && navigator.canShare({ files: [file] }); } catch (e) { return false; } }
+  function pvBack() { var o = PV; PV = null; if (o && o.back) o.back(); else closeSteps(); }
+  function pvGo() {
+    var o = PV; if (!o) return;
+    var body = $('pvBody').value.replace(/\s+$/, ''), subj = $('pvSubj') ? $('pvSubj').value.trim() : '';
+    if (!body.trim()) { toast('The message is empty'); return; }
+    PV = null; closeSteps();
+    if (o.fileObj) pvSendFile(o, subj, body); else o.onSend(subj, body);
+  }
+  function copyNow(t) {                     // copy straight away, inside the tap (before the share sheet takes focus)
+    try {
+      var x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', ''); x.style.position = 'fixed'; x.style.opacity = '0';
+      document.body.appendChild(x); x.select(); x.setSelectionRange(0, t.length); var ok = document.execCommand('copy'); x.remove(); return ok;
+    } catch (e) { return false; }
+  }
+  function pdfDownload(file) {
+    var u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; a.download = file.name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+  }
+  function pvSendFile(o, subj, body) {
+    var em = o.ch === 'em', file = o.fileObj;
+    if (pvCanShare(file)) {                 // phone: share sheet with the PDF attached
+      var data = { files: [file], text: body }; if (em) data.title = subj;
+      copyNow(em ? (o.email || '') : body);
+      navigator.share(data).then(function () { if (o.onSend) o.onSend(subj, body); })
+        .catch(function (e) { if (e && e.name === 'AbortError') return; pdfDownload(file); toast('Sharing did not open, so the PDF was downloaded'); });
+      return;
+    }
+    // laptop: open the chat or email with the message, and download the PDF to drag in
+    window.open(em ? 'mailto:' + (o.email || '') + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body) : waUrl(o.phone || '', body), '_blank');
+    pdfDownload(file);
+    toast('PDF downloaded · drag it into ' + (em ? 'the email' : 'the WhatsApp chat'));
+    if (o.onSend) o.onSend(subj, body);
   }
   /* Send & Next: after a send, the next owner who is due on the same channel opens by itself */
   function sendNext() { try { return localStorage.getItem('oasisSendNext') !== '0'; } catch (e) { return true; } }
@@ -2569,10 +2663,13 @@
   }
   function waSecond(id) {
     var g = groupById(id); if (!g || !g.p2) return;
-    var edited = $('msg_' + id) ? $('msg_' + id).value : null;
-    var main = g.p; g.p = g.p2;                 // send the same message to the second number
-    doWhatsApp(g, edited); g.p = main;
-    redrawRow(id);
+    var n = nextWA(g);
+    msgPreview({ ch: 'wa', title: 'WhatsApp ' + n + ' · second number', to: g.n + ' · +' + g.p2, body: waText(g, n),
+      onSend: function (s, body) {
+        var main = g.p; g.p = g.p2;             // send the same message to the second number
+        doWhatsApp(g, body); g.p = main;
+        redrawRow(id);
+      } });
   }
   function rowMail(id) {
     var g = groupById(id); if (!g) return;
@@ -2699,23 +2796,26 @@
       var b64 = J.output('datauristring').split(',')[1];
       var file = 'Valuation - ' + v.u.cluster + ' Villa ' + v.u.unit + ' - ' + new Date().toISOString().slice(0, 10) + '.pdf';
       google.script.run.withSuccessHandler(function (saved) {
-        google.script.run.withSuccessHandler(function (sh) {
-          btn.disabled = false; btn.textContent = 'Create Again';
-          var link = sh.url, first = g.f || 'there';
-          var wa = 'Hi ' + first + ', this is Baraa, The Oasis Specialist.\nHere is a valuation report I prepared for villa ' + v.u.unit + ' in ' + v.u.cluster + ':\n' + link +
-                   '\n\nHappy to talk it through anytime.\n\nThanks,\nBaraa';
-          var subj = 'Valuation Report: Villa ' + v.u.unit + ' in ' + v.u.cluster;
-          var body = 'Dear ' + (g.f || 'Sir or Madam') + ',\n\nPlease find the valuation report for villa ' + v.u.unit + ' in ' + v.u.cluster + ' here:\n' + link +
-                     '\n\nI would be happy to talk it through at your convenience.\n\n' + T.emailSignoff;
-          $('vout_' + id).innerHTML = '<div class="val-done">' +
-            '<a class="pri" href="' + esc(saved.url) + '" target="_blank">Open PDF</a>' +
-            (g.p ? '<a href="' + esc(waUrl(g.p, wa)) + '" target="_blank">WhatsApp</a>' : '<a style="opacity:.4">No WA</a>') +
-            (g.e ? '<a href="' + esc('mailto:' + g.e + '?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body)) + '" target="_blank">Email</a>' : '<a style="opacity:.4">No Email</a>') +
-            '</div><div class="list-note" style="margin-top:8px">Saved in Google Drive → Valuation Reports. Anyone with the link can view it.</div>';
-          toast('✓ Valuation report created · ' + g.n);
-        }).withFailureHandler(fail2).shareValuationPdf(saved.id);
+        btn.disabled = false; btn.textContent = 'Create Again';
+        g._vfile = { name: file, b64: b64 };              // sent to the owner as the PDF file itself, not a link
+        $('vout_' + id).innerHTML = '<div class="val-done">' +
+          '<a class="pri" href="' + esc(saved.url) + '" target="_blank">Open PDF</a>' +
+          (g.p ? '<a onclick="valSend(\'' + id + '\',\'wa\')">WhatsApp</a>' : '<a style="opacity:.4">No WA</a>') +
+          (g.e ? '<a onclick="valSend(\'' + id + '\',\'em\')">Email</a>' : '<a style="opacity:.4">No Email</a>') +
+          '</div><div class="list-note" style="margin-top:8px">Saved in Google Drive → Valuation Reports. The owner gets the PDF file, not a link.</div>';
+        toast('✓ Valuation report created · ' + g.n);
       }).withFailureHandler(fail2).saveValuationPdf(b64, file, g.rows[0].r);
     } catch (e) { fail2(e); }
+  }
+
+  function valSend(id, ch) {
+    var g = groupById(id), v = g && g._val, f = g && g._vfile; if (!v || !f) return;
+    var where = 'villa ' + v.u.unit + ' in ' + v.u.cluster;
+    if (ch === 'wa') msgPreview({ ch: 'wa', title: 'Valuation report · WhatsApp', to: g.n + ' · +' + g.p, phone: g.p, file: f,
+      body: 'Hi ' + (g.f || 'there') + ', this is Baraa, The Oasis Specialist.\nPlease find attached a valuation report I prepared for ' + where + '.\n\nHappy to talk it through anytime.\n\nThanks,\nBaraa' });
+    else msgPreview({ ch: 'em', title: 'Valuation report · Email', to: g.n + ' · ' + g.e, email: g.e, file: f,
+      subject: 'Valuation Report: Villa ' + v.u.unit + ' in ' + v.u.cluster,
+      body: 'Dear ' + (g.f || 'Sir or Madam') + ',\n\nPlease find attached the valuation report for ' + where + '.\n\nI would be happy to talk it through at your convenience.\n\n' + T.emailSignoff });
   }
 
   /* ---------- Results ---------- */
