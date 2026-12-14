@@ -15,7 +15,7 @@
   function setup() {
     var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'units.css'; document.head.appendChild(css);
     var before = $('bnav');
-    [['unitView', ''], ['dealView', ''], ['mapView', ''], ['clusView', '']].forEach(function (v) {
+    [['unitView', ''], ['dealView', ''], ['mapView', ''], ['clusView', ''], ['rentView', '']].forEach(function (v) {
       var d = document.createElement('div'); d.id = v[0]; d.className = 'ux'; d.style.display = 'none'; before.parentNode.insertBefore(d, before);
     });
     var tiles = document.querySelector('.dn-tiles');
@@ -23,9 +23,10 @@
       unit: '<path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5h-6v5H5a1 1 0 0 1-1-1z"/><circle cx="18" cy="6" r="2.4"/>',
       deal: '<path d="M7 4h10v16H7z"/><path d="M10 9l1.5 1.5L14 8M10 14h4"/>',
       map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
-      clus: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+      clus: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+      rent: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>'
     };
-    [['map', 'Map'], ['clus', 'PPSF'], ['unit', 'Unit'], ['deal', 'Deals']].forEach(function (x) {
+    [['map', 'Map'], ['clus', 'PPSF'], ['unit', 'Unit'], ['deal', 'Deals'], ['rent', 'Rental']].forEach(function (x) {
       if (tiles) {
         var a = document.createElement('a'); a.id = 'd' + cap(x[0]); a.setAttribute('onclick', "tab('" + x[0] + "')");
         a.innerHTML = '<svg viewBox="0 0 24 24">' + ICON[x[0]] + '</svg><span>' + x[1] + '</span>'; tiles.appendChild(a);
@@ -35,19 +36,20 @@
     [['map', 'Map', 'Villas for sale on each cluster map'],
      ['clus', 'PPSF', 'Resale price per sq ft, last sale and villas for sale, with a report to send owners'],
      ['unit', 'Unit', 'Owner, prices, resales and a valuation for one villa'],
-     ['deal', 'Deals', 'Offer, Form F, Emaar NOC and transfer, with the documents']].forEach(function (x) {
+     ['deal', 'Deals', 'Offer, Form F, Emaar NOC and transfer, with the documents'],
+     ['rent', 'Rental', 'Draft a tenancy contract on your own template']].forEach(function (x) {
       var b = document.createElement('button'); b.className = 'sheet-opt'; b.id = 't' + cap(x[0]);
       b.setAttribute('onclick', "toggleMore(false);tab('" + x[0] + "')");
       b.innerHTML = '<b>' + x[1] + '</b><span>' + x[2] + '</span>'; foot.parentNode.insertBefore(b, foot);
     });
     // menu order Baraa chose (14 Dec): All Owners last. The phone's More list follows it; its bottom bar stays as it is.
-    var ORDER = ['Home', 'List', 'Pipe', 'Leads', 'Inq', 'Map', 'Clus', 'Tools', 'Unit', 'Deal', 'Todo', 'Res', 'Own'];
+    var ORDER = ['Home', 'List', 'Pipe', 'Leads', 'Inq', 'Map', 'Clus', 'Tools', 'Unit', 'Deal', 'Rent', 'Todo', 'Res', 'Own'];
     if (tiles) ORDER.forEach(function (k) { if ($('d' + k)) tiles.appendChild($('d' + k)); });
     ORDER.forEach(function (k) { var b = $('t' + k); if (b && b.parentNode === foot.parentNode && b.classList.contains('sheet-opt')) foot.parentNode.insertBefore(b, foot); });
     var base = window.tab;
     window.tab = function (t) {
-      var mine = t === 'unit' || t === 'deal' || t === 'map' || t === 'clus';
-      ['unit', 'deal', 'map', 'clus'].forEach(function (k) {
+      var mine = t === 'unit' || t === 'deal' || t === 'map' || t === 'clus' || t === 'rent';
+      ['unit', 'deal', 'map', 'clus', 'rent'].forEach(function (k) {
         $(k + 'View').style.display = k === t ? '' : 'none';
         $('t' + cap(k)).className = 'sheet-opt' + (k === t ? ' on' : '');
         if ($('d' + cap(k))) $('d' + cap(k)).className = k === t ? 'on' : '';
@@ -58,7 +60,7 @@
       ['dHome', 'dList', 'dPipe', 'dLeads', 'dOwn', 'dInq', 'dTodo', 'dTools', 'dRes', 'tList', 'tPipe', 'tLeads', 'tTools'].forEach(function (id) { if ($(id)) $(id).className = ''; });
       ['tTodo', 'tOwn', 'tInq', 'tRes'].forEach(function (id) { if ($(id)) $(id).className = 'sheet-opt'; });
       $('tMore').className = 'on'; $('deskWrap').style.display = 'none';
-      if (t === 'unit') drawUnit(); else if (t === 'deal') drawDeals(); else if (t === 'clus') { if (window.clDraw) clDraw(); } else if (window.mpDraw) mpDraw();
+      if (t === 'unit') drawUnit(); else if (t === 'deal') drawDeals(); else if (t === 'clus') { if (window.clDraw) clDraw(); } else if (t === 'rent') { if (window.rtDraw) rtDraw(); } else if (window.mpDraw) mpDraw();
     };
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
