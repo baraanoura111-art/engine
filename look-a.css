@@ -217,3 +217,54 @@ body.desk .dn-foot { margin-top:12px; }
 /* home number strip: labels can wrap without lifting their number out of line */
 .hs { display:flex; flex-direction:column; justify-content:flex-start; }
 .hs span { line-height:1.3; }
+
+/* ===== Compact pass (15 Dec): same look, smaller type and tighter spacing so more fits on screen ===== */
+html, body { font-size:14px; }
+.btn { font-size:14px; min-height:42px; } .btn-line { font-size:14px; }
+.mini, a.mini, .act-row .mini, .act-row a.mini { font-size:13px; }
+.chip2, .fbtn, .seg button, .tabs button, .st-go { font-size:13px; }
+.eye, .kv span:first-child, .fgrid label.fl, .pv-l, .uf-h, .ow-h, .td-sec, .uf-more.td-dn, .val-grid label, .val-box label.fl, html .ux-l, .st-auto { font-size:12px; }
+.sect { font-size:13px; } .kv { font-size:14px; padding:7px 0; }
+input.search, select { font-size:14px; }
+.pg-t { font-size:24px; margin-bottom:10px; }
+.li-row { padding:11px 0; }
+.li-t .li-name, .li-name { font-size:15.5px; } .li-sub { font-size:13px; } .li-spec, .nx { font-size:12px; } .li-ask { font-size:13px; }
+.act-row .mini, .act-row a.mini { height:38px; border-radius:10px; }
+.li.open .li-name { font-size:17px; }
+.li.open .dk-tiles div { padding:9px 0; }
+.li.open .dk-tiles span { font-size:12px; }
+.li.open .dk-tiles b { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.acc-h { min-height:44px; } .acc-h span { font-size:14px; } .acc-h i { font-size:13px; }
+.bnav button { min-height:56px; }
+.sheet h4 { font-size:18px; } .sheet .sub2 { font-size:13px; }
+.sheet-opt { min-height:54px; } .sheet-opt b { font-size:15px; } .sheet-opt span { font-size:12px; }
+.st-t b { font-size:15px; } .pv-in, .sheet textarea.pv-msg { font-size:14px; }
+.stage { padding:10px 4px; } .stage b { font-size:20px; } .kpi b { font-size:20px; }
+.lead .ln, .inq-top b, .td-t, .doc .dn b, .lk a.go b, .ow-m b, .sr-t b { font-size:14.5px; }
+.lead .lm, .inq-top span, .doc .dn span, .lk a.go span, .ow-m span, .sr-i, .td-d { font-size:12px; }
+.inq-req, .lead .ld { font-size:13px; }
+.inq-b .mini, .lead .lb .mini, .sr-b .mini, .ow-a .mini, .doc .da .mini { height:36px; font-size:13px; }
+.td-chk { width:24px; height:24px; }
+.state { padding:28px 16px; font-size:14px; } .state b { font-size:17px; }
+.toast, .toast .undo { font-size:13px; }
+/* laptop */
+body.desk .dnav a { font-size:14px; height:38px; }
+body.desk .wrap { padding:26px 32px 40px; }
+.hm-top { margin-bottom:18px; } .hm-h { font-size:30px; }
+.hs { padding:12px 18px; } .hs b { font-size:26px; } .hs span { font-size:12.5px; }
+.hm-stats { margin-bottom:22px; } .hm-grid { gap:28px; } .hm-col { gap:22px; }
+.hp h3 { font-size:16px; padding-bottom:8px; } .hp h3 em { font-size:13px; } .hp h3 a { font-size:13px; }
+.hp-r { padding:9px 4px; } .hp-r b { font-size:14.5px; } .hp-r span { font-size:12.5px; }
+.hp-b .mini { height:32px; font-size:13px; min-width:80px; }
+.hp-add { padding:8px 0; } .hp-add input { height:38px; font-size:14px; }
+.hp-td { padding:8px 4px; font-size:14px; } .hp-e, .hp-more { padding:9px 4px; font-size:13px; }
+body.desk .li .li-t .li-name, body.desk .li.open .li-name { font-size:15.5px; }
+body.desk .li.open .li-panel { padding:0 32px 48px; }
+body.desk .dk-head { margin:0 -32px; padding:18px 32px 14px; }
+.dk-eye { font-size:12.5px; } .dk-head h2 { font-size:24px; margin:4px 0 2px; } .dk-meta { font-size:13.5px; }
+body.desk .dk-head .act-row .mini { height:38px; font-size:14px; }
+body.desk .li.open .dk-tiles { margin:12px 0; }
+body.desk .li.open .dk-tiles div { padding:9px 14px; }
+body.desk .li.open .dk-tiles b { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body.desk .li-panel .acc-h span { font-size:14px; }
+#dkEmpty b { font-size:19px; }
