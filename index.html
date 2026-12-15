@@ -756,6 +756,7 @@
   .inq.done .inq-top b, .inq.done .inq-req { color:var(--muted); }
   @media (max-width:340px) { .act-row .mini, .act-row a.mini { font-size:9.5px; letter-spacing:.02em; padding:0 2px; } .mini .stp { margin-left:3px; padding:0 3px; font-size:9px; } .qchip { font-size:12px; } }
 </style>
+<link rel="stylesheet" href="look-a.css">
 </head>
 <body>
 <div id="login"><form onsubmit="return appLogin(event)">
@@ -809,6 +810,7 @@
     <div class="hdr-r"><span class="hdr-note" id="hdrNote"></span><span class="count" id="sToday">– / –</span><button class="icon-btn" onclick="loadAll(true)" title="Reload from the tracker" aria-label="Refresh">↻</button></div>
   </header>
   <div class="track"><i id="capBar"></i></div>
+  <h1 class="pg-t" id="pgT">Contacts</h1>
   <span id="sFollow" hidden></span><span id="sNew" hidden></span>
 
 
@@ -2445,9 +2447,10 @@
   function stCls(st) { st = lc(st); return /sale|distress/.test(st) ? 'hot' : /dnd/.test(st) ? 'dnd' : /not selling|sold/.test(st) ? 'mute' : 'soft'; }
   function nextStep(g) {                     // [label, class] shown on the right of each contact card
     if ((g.rows[0] || {}).dev) return ['', ''];
-    if (g.cb) { var d = daysAgo(g.cb); if (d > 0) return ['Call back · ' + d + 'd late', 'due']; if (d === 0) return ['Call back today', 'due']; return ['Call back ' + dfmt(g.cb), '']; }
+    if (g.cb) { var d = daysAgo(g.cb); if (d > 0) return ['Call back · ' + d + 'd late', 'due late']; if (d === 0) return ['Call back today', 'due']; return ['Call back ' + dfmt(g.cb), '']; }
     if (g.rp) return ['Replied', 'rep'];
     if (g.wa === 'new') return ['Not contacted', ''];
+    if (g.wa === 'follow') return ['Follow-up due', 'due'];
     if (g.sp) return ['WhatsApp ' + g.sp + ' sent', ''];
     if (g.es) return ['Email ' + g.es + ' sent', ''];
     return ['', ''];
@@ -2904,5 +2907,14 @@
 <script src="units.js"></script>
 <script src="clusters.js"></script>
 <script src="rental.js"></script>
+<script>
+  /* Look A: the phone shows the page name under the header */
+  (function () {
+    var NAMES = { list: 'Contacts', one: 'Contacts', pipe: 'Pipeline', leads: 'Leads', inq: 'Inquiries', tools: 'Tools', todo: 'To do', res: 'Results',
+                  own: 'All owners', unit: 'Unit', deal: 'Deals', map: 'Map', clus: 'PPSF', rent: 'Rental', home: 'Home' };
+    var base = window.tab;
+    window.tab = function (t) { var r = base.apply(this, arguments); var h = document.getElementById('pgT'); if (h) h.textContent = NAMES[t] || ''; return r; };
+  })();
+</script>
 </body>
 </html>
