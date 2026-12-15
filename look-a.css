@@ -207,3 +207,13 @@ body.desk .li-panel .acc-h span { font-size:16px; }
 
 /* version line under the sign-in name, so an update is easy to confirm */
 .foot .ver { margin-top:4px; font-size:11px; color:var(--muted); opacity:.7; text-transform:none; letter-spacing:0; }
+
+/* laptop side menu: the list scrolls inside the menu on shorter screens, so the last items are never hidden under the footer */
+body.desk .dnav { padding-bottom:132px; }
+body.desk .dn-tiles { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:none; }
+body.desk .dn-tiles::-webkit-scrollbar { display:none; }
+body.desk .dn-foot { margin-top:12px; }
+@media (max-height:900px) { body.desk .dnav a { height:36px; } body.desk .dn-brand { padding-bottom:16px; } }
+/* home number strip: labels can wrap without lifting their number out of line */
+.hs { display:flex; flex-direction:column; justify-content:flex-start; }
+.hs span { line-height:1.3; }
