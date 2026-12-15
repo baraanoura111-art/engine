@@ -268,3 +268,19 @@ body.desk .li.open .dk-tiles div { padding:9px 14px; }
 body.desk .li.open .dk-tiles b { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 body.desk .li-panel .acc-h span { font-size:14px; }
 #dkEmpty b { font-size:19px; }
+
+/* laptop side menu (15 Dec): every item shows without scrolling; the bottom keeps only "Signed in as … · Log out".
+   Refresh and the WhatsApp Desktop switch moved to the top of Home. */
+body.desk .dn-foot { display:none; }
+body.desk .wrap > .foot { font-size:0; letter-spacing:0; bottom:18px; }
+body.desk .wrap > .foot b, body.desk .wrap > .foot .ver { display:none; }
+body.desk .wrap > .foot #who { font-size:12.5px; margin:0; }
+body.desk .dnav { padding-bottom:56px; }
+body.desk .dn-tiles { flex:0 0 auto; overflow:visible; gap:2px; }
+body.desk .dn-brand { padding-bottom:18px; }
+@media (max-height:900px) { body.desk .dnav { padding-top:18px; } body.desk .dnav a { height:34px; } body.desk .dn-brand { padding-bottom:12px; } body.desk .dn-brand .logo svg { width:128px; } }
+@media (max-height:760px) { body.desk .dnav a { height:30px; font-size:13.5px; } body.desk .dn-brand span { display:none; } }
+.hm-tools { display:flex; align-items:center; gap:16px; font-size:13px; color:var(--muted); }
+.hm-tools label { display:flex; align-items:center; gap:7px; cursor:pointer; }
+.hm-tools input { accent-color:var(--sage); margin:0; }
+.hm-tools .mini { height:32px; padding:0 14px; }

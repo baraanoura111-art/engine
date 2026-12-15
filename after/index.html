@@ -890,7 +890,7 @@
   <div class="sheet" id="stepSheet"></div>
   <div class="toast" id="toast"></div>
   <label class="opt" id="deskWrap"><input type="checkbox" id="desktop"> Open in WhatsApp Desktop app</label>
-  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 18 · Look A</div></div>
+  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 19 · Look A</div></div>
 </div>
 
 <script src="config.js"></script><script src="mock.js"></script>
@@ -1803,7 +1803,9 @@
         (tds.length > 10 ? '<div class="hp-more" onclick="tab(\'todo\')">+ ' + (tds.length - 10) + ' more</div>' : '') : empty('Nothing to do.'));
     var cbBody = cbs.length ? cbs.slice(0, 8).map(function (g) { return homeRow(g, cbBtn(g)); }).join('') : empty('No call-backs due today.');
     var pinBody = pins.length ? pins.map(function (g) { return homeRow(g); }).join('') : empty('Open an owner and press Pin to Top.');
-    $('homeView').innerHTML = '<div class="hm-top"><div><div class="hm-d">' + dstr + '</div><h1 class="hm-h">' + hi + ', Baraa</h1></div></div>' +
+    $('homeView').innerHTML = '<div class="hm-top"><div><div class="hm-d">' + dstr + '</div><h1 class="hm-h">' + hi + ', Baraa</h1></div>' +
+      '<div class="hm-tools"><label><input type="checkbox"' + ($('desktop').checked ? ' checked' : '') + ' onchange="$(\'desktop\').checked=this.checked;$(\'desktop\').onchange()"> WhatsApp Desktop app</label>' +
+      '<button class="mini" onclick="loadAll(true)" title="Reload from the tracker">↻ Refresh</button></div></div>' +
       '<div class="hm-stats">' + stat(stats.sentToday, 'WhatsApp sent today') + stat(cbs.length, 'Call-backs today', "tab('list')", cbs.length) +
         stat(leads ? leads.length : '–', 'New leads', "tab('leads')", leads && leads.length) + stat(inq ? inq.length : '–', 'Open inquiries', "tab('inq')", inq && inq.length) +
         stat(tds ? tds.length : '–', 'Tasks to do', "tab('todo')") + '</div>' +
