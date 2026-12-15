@@ -131,6 +131,15 @@
   });
 
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () { Promise.resolve().catch(function () {}); });
+    // An open or installed app picks up a new version by itself: check when it comes back to the screen,
+    // and reload once when the new version takes over (not on the very first install).
+    var hadSW = !!navigator.serviceWorker.controller, reloaded = false, swReg = null, swChecked = Date.now();
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW || reloaded) { hadSW = true; return; } reloaded = true; location.reload();
+    });
+    window.addEventListener('load', function () { Promise.resolve().then(function (r) { swReg = r; }).catch(function () {}); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && swReg && Date.now() - swChecked > 60 * 1000) { swChecked = Date.now(); swReg.update().catch(function () {}); }
+    });
   }
 })();
