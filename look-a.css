@@ -204,3 +204,6 @@ body.desk .dk-head { background:rgba(13,12,11,.97); margin:0 -44px; padding:30px
 body.desk .dk-head .act-row .mini { height:48px; font-size:15px; }
 body.desk .li-panel .acc-h span { font-size:16px; }
 #dkEmpty b { font-size:24px; }
+
+/* version line under the sign-in name, so an update is easy to confirm */
+.foot .ver { margin-top:4px; font-size:11px; color:var(--muted); opacity:.7; text-transform:none; letter-spacing:0; }

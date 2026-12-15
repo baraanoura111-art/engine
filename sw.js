@@ -1,5 +1,5 @@
 /* Keeps the app shell available so it opens fast; owner data always comes live from the engine. */
-var CACHE = 'outreach-v15';
+var CACHE = 'outreach-v16';
 var SHELL = ['./', 'index.html', 'app.js', 'units.js', 'clusters.js', 'rental.js', 'units.css', 'look-a.css', 'map.js', 'mapdata.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
