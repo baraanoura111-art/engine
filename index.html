@@ -879,6 +879,7 @@
     <div class="tchips" id="tChips" style="margin:0 0 12px"></div>
     <div class="eye" style="margin-bottom:8px">Bot Tools</div>
     <div id="tPostBox" class="rp" style="display:none"></div>
+    <div id="tFeeRate" class="tfee" style="display:none"></div>
     <div class="tbox" style="margin-bottom:16px"><textarea id="tq" rows="1" placeholder="e.g. palmiera 1 17" onfocus="tClear()" oninput="tFilled=false;tGrow()" onkeydown="tKey(event)"></textarea><button class="btn btn-solid" id="tRun" onclick="runTool()">Run</button></div>
     <div id="tOut"></div>
     </div>
@@ -891,7 +892,7 @@
   <div class="sheet" id="stepSheet"></div>
   <div class="toast" id="toast"></div>
   <label class="opt" id="deskWrap"><input type="checkbox" id="desktop"> Open in WhatsApp Desktop app</label>
-  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 21 · Look A</div></div>
+  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 22 · Look A</div></div>
 </div>
 
 <script src="config.js"></script>
@@ -1550,6 +1551,7 @@
   var TOOL_EX = [
     ['Fact sheet', 'palmiera 1 17'],
     ['Offer', 'palmiera 1 17 at 12.5m 85% paid'],
+    ['Fees', '12.5m'],
     ['Compare', 'palmiera 1 17 vs 22'],
     ['Shortlist', 'palmiera 1 17 and 18'],
     ['Search', 'palace 4 beds with basement under 15M'],
@@ -1565,14 +1567,21 @@
   function tGrow() { var t = $('tq'); t.style.height = 'auto'; if (!t.value || !t.offsetParent) { t.style.height = ''; return; } t.style.height = Math.min(t.scrollHeight + 2, 220) + 'px'; }
   var tPost = false;                             // Post chip on: the text is an Instagram post (title, then lines), sent as /post
   function tKey(e) { if (e.key === 'Enter' && !e.shiftKey && !tPost && !/^\/post/i.test($('tq').value.trim())) { e.preventDefault(); runTool(); } }
-  var NO_CMD = /^\/fees1?\b/i;                // /fees isn't typed here: a unit with a price gives the offer card
+  var tFees = false, tAlt = false;              // Fees chip on: the text is a price (or unit and price), sent as /fees, or /fees1 for 1.05%
+  function feeRate(alt) {
+    tAlt = !!alt;
+    $('tFeeRate').innerHTML = '<span class="eye">Agency fee</span>' + [['2.1%', 0], ['1.05%', 1]].map(function (r) {
+      return '<button class="chip2' + (tAlt === !!r[1] ? ' on' : '') + '" onclick="feeRate(' + r[1] + ')">' + r[0] + '</button>'; }).join('');
+  }
   function helpTrim(t) {                         // the bot's help, without the /fees parts
     if (!/^Four things I can do/.test(t)) return t;
     return t.replace(/ \(same options as \/fees: /, ' (').replace(/ *\/fees does the same[^\n]*/, '');
   }
   function toolEx(i) {
     var ex = TOOL_EX[i][1]; $('tq').value = ex;
-    tPost = TOOL_EX[i][0] === 'Post'; $('tq').placeholder = tPost ? 'Title on the first line, then the post text' : 'e.g. palmiera 1 17'; tGrow();
+    tPost = TOOL_EX[i][0] === 'Post'; tFees = TOOL_EX[i][0] === 'Fees';
+    $('tq').placeholder = tPost ? 'Title on the first line, then the post text' : tFees ? 'A price, or a unit and price, e.g. palmiera 1 17 at 12.5m 85% paid' : 'e.g. palmiera 1 17'; tGrow();
+    $('tFeeRate').style.display = tFees ? '' : 'none'; if (tFees) feeRate(tAlt);
     if (window.postMode) postMode(tPost ? 'resale' : 'none');
     Array.prototype.forEach.call($('tChips').children, function (b, j) { b.className = 'chip2' + (j === i ? ' on' : ''); });
     tFilled = true;                                   // tapping the box clears an example
@@ -1580,7 +1589,7 @@
   }
   var tFilled = false;
   function tClear() { if (tFilled) { tFilled = false; $('tq').value = ''; tGrow(); } }
-  function toolRun(text) { tab('tools'); tPost = false; if (window.postMode) postMode('none'); $('tq').value = text; tGrow(); tFilled = false; runTool(); }
+  function toolRun(text) { tab('tools'); tPost = false; tFees = false; $('tFeeRate').style.display = 'none'; if (window.postMode) postMode('none'); $('tq').value = text; tGrow(); tFilled = false; runTool(); }
   function getTicket() {
     if (botT && botT.exp - Date.now() / 1000 > 60) return Promise.resolve(botT);
     return new Promise(function (ok, bad) {
@@ -1604,7 +1613,7 @@
   function runTool() {
     var text = $('tq').value.trim(); if (!text || toolBusy) return;
     tFilled = false;                                  // after a run, the text stays in the box
-    if (NO_CMD.test(text)) { $('tOut').innerHTML = state('<b>Not in the Engine</b>For a sales offer, type the unit and price, e.g. palmiera 1 17 at 12.5m.'); return; }
+    if (tFees && !/^\/fees1?\b/i.test(text)) text = (tAlt ? '/fees1 ' : '/fees ') + text;
     if (tPost && !/^\/post\b/i.test(text)) text = '/post\n' + text;
     toolBusy = true; $('tRun').disabled = true; $('tRun').textContent = '…';
     $('tOut').innerHTML = '<div class="state">Working on it… posters and PDFs can take up to a minute.</div>';

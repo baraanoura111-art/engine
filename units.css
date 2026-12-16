@@ -221,3 +221,7 @@ body.desk #mpSL { bottom:16px; }
 .rp-cap pre { white-space:pre-wrap; font:inherit; font-size:13px; line-height:1.5; margin:6px 0 10px; }
 .rp-cap .btn { width:auto; margin:0; }
 @media (max-width:600px) { .rp-g { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+/* Tools → Fees: agency fee rate */
+.tfee { display:flex; align-items:center; gap:8px; margin:0 0 10px; }
+.tfee .eye { margin:0 4px 0 0; }
+.tfee .chip2 { margin:0; padding:6px 12px; min-height:0; font-size:13px; }
