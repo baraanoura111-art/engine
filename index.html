@@ -890,7 +890,7 @@
   <div class="sheet" id="stepSheet"></div>
   <div class="toast" id="toast"></div>
   <label class="opt" id="deskWrap"><input type="checkbox" id="desktop"> Open in WhatsApp Desktop app</label>
-  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 19 · Look A</div></div>
+  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 20 · Look A</div></div>
 </div>
 
 <script src="config.js"></script>
@@ -1552,6 +1552,7 @@
     ['Compare', 'palmiera 1 17 vs 22'],
     ['Shortlist', 'palmiera 1 17 and 18'],
     ['Search', 'palace 4 beds with basement under 15M'],
+    ['Post', 'Why Buy in The Oasis\nPrivate canals, lagoons and green spaces.\n- Direct access to Sheikh Zayed Bin Hamdan'],
     ['Help', '/help']
   ];
   var toolFiles = [], toolBusy = false, botT = null;
@@ -1561,22 +1562,23 @@
     if (!$('tOut').innerHTML) $('tOut').innerHTML = '<div class="list-note">Type what you would send the bot, or tap an example. Posters and PDFs come back here, ready to share.</div>';
   }
   function tGrow() { var t = $('tq'); t.style.height = 'auto'; if (!t.value || !t.offsetParent) { t.style.height = ''; return; } t.style.height = Math.min(t.scrollHeight + 2, 220) + 'px'; }
-  function tKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); runTool(); } }
-  var NO_CMD = /^\/(fees1?|post)\b/i;          // /fees and /post are not used in the Engine
-  function helpTrim(t) {                         // the bot's help, without the /post and /fees parts
+  var tPost = false;                             // Post chip on: the text is an Instagram post (title, then lines), sent as /post
+  function tKey(e) { if (e.key === 'Enter' && !e.shiftKey && !tPost && !/^\/post/i.test($('tq').value.trim())) { e.preventDefault(); runTool(); } }
+  var NO_CMD = /^\/fees1?\b/i;                // /fees isn't typed here: a unit with a price gives the offer card
+  function helpTrim(t) {                         // the bot's help, without the /fees parts
     if (!/^Four things I can do/.test(t)) return t;
-    return t.replace(/^Four things/, 'Things').replace(/\n3\. Instagram content[\s\S]*?(?=\nShortcut:)/, '\n')
-      .replace(/ \(same options as \/fees: /, ' (').replace(/ *\/fees does the same[^\n]*/, '');
+    return t.replace(/ \(same options as \/fees: /, ' (').replace(/ *\/fees does the same[^\n]*/, '');
   }
   function toolEx(i) {
-    var ex = TOOL_EX[i][1]; $('tq').value = ex; tGrow();
+    var ex = TOOL_EX[i][1]; $('tq').value = ex;
+    tPost = TOOL_EX[i][0] === 'Post'; $('tq').placeholder = tPost ? 'Title on the first line, then the post text' : 'e.g. palmiera 1 17'; tGrow();
     Array.prototype.forEach.call($('tChips').children, function (b, j) { b.className = 'chip2' + (j === i ? ' on' : ''); });
     tFilled = true;                                   // tapping the box clears an example
     if (ex === '/help') runTool();
   }
   var tFilled = false;
   function tClear() { if (tFilled) { tFilled = false; $('tq').value = ''; tGrow(); } }
-  function toolRun(text) { tab('tools'); $('tq').value = text; tGrow(); tFilled = false; runTool(); }
+  function toolRun(text) { tab('tools'); tPost = false; $('tq').value = text; tGrow(); tFilled = false; runTool(); }
   function getTicket() {
     if (botT && botT.exp - Date.now() / 1000 > 60) return Promise.resolve(botT);
     return new Promise(function (ok, bad) {
@@ -1600,7 +1602,8 @@
   function runTool() {
     var text = $('tq').value.trim(); if (!text || toolBusy) return;
     tFilled = false;                                  // after a run, the text stays in the box
-    if (NO_CMD.test(text)) { $('tOut').innerHTML = state('<b>Not in the Engine</b>/fees and /post aren\'t used here. For a sales offer, type the unit and price, e.g. palmiera 1 17 at 12.5m.'); return; }
+    if (NO_CMD.test(text)) { $('tOut').innerHTML = state('<b>Not in the Engine</b>For a sales offer, type the unit and price, e.g. palmiera 1 17 at 12.5m.'); return; }
+    if (tPost && !/^\/post\b/i.test(text)) text = '/post\n' + text;
     toolBusy = true; $('tRun').disabled = true; $('tRun').textContent = '…';
     $('tOut').innerHTML = '<div class="state">Working on it… posters and PDFs can take up to a minute.</div>';
     getTicket().then(function (t) {
