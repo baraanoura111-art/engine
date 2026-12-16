@@ -49,6 +49,29 @@
     return { mon: '', src: 'many', opts: Object.keys(use).sort().map(function (k) { return [k, use[k]]; }), beds: beds };
   }
 
+  /* ---------- the resale price: the tracker first, then the DLD records ---------- */
+  function sameSize(a, plot, bua) { return Math.abs(a.plot - plot) <= 1 && Math.abs(a.bua - bua) <= 1; }
+  function dldResale(u) {
+    if (!DL || !DL.s) return null;
+    var ci = DL.c.map(key).indexOf(key(u.cl)), plot = num(u.plot), bua = num(u.bua);
+    if (ci < 0 || !plot || !bua) return null;
+    var m = DL.s.filter(function (r) { return r[1] === ci && r[6] !== 0 && Math.abs(r[3] - plot) <= 1 && Math.abs(r[4] - bua) <= 1; })
+      .sort(function (a, b) { return a[0] < b[0] ? 1 : -1; });
+    if (!m.length) return null;
+    var twins = units().filter(function (x) { return key(x.cl) === key(u.cl) && sameSize({ plot: num(x.plot), bua: num(x.bua) }, plot, bua); }).length;
+    return { price: m[0][2], date: m[0][0], twins: twins };
+  }
+  function resaleFrom(o) {               // fills the box unless you typed in it
+    if (P.prTyped) return;
+    var u = P.unit, rp = aed(u.rp) || aed(o.rp), td = u.td || '';
+    if (rp) { P.price = full(rp).replace('AED ', ''); P.prFrom = 'Resale price from the tracker' + (td ? ', sold ' + dday(td) : '') + '.'; return; }
+    if (!DL) { P.price = ''; P.prFrom = 'No resale in the tracker. Looking in the DLD records…'; return; }
+    var d = dldResale(u);
+    if (d && d.twins === 1) { P.price = full(d.price).replace('AED ', ''); P.prFrom = 'Resale price from the DLD records, sold ' + dday(d.date) + ' (the only villa in ' + u.cl + ' with this plot and BUA).'; }
+    else if (d) { P.price = ''; P.prFrom = 'No resale in the tracker. The DLD records have a sale of this size on ' + dday(d.date) + ' for ' + full(d.price) + ', but ' + d.twins + ' villas share that size, so type the price.'; }
+    else { P.price = ''; P.prFrom = 'No resale in the tracker or the DLD records. Type the price.'; }
+  }
+
   /* ---------- the text ---------- */
   function monthsBetween(ym, today) {
     var a = ym.split('-').map(Number), b = today.split('-').map(Number);
@@ -115,7 +138,7 @@
       '</select><select id="rpYy" onchange="rpMY()"><option value="">Year</option>' + yrs.map(function (v) { return '<option' + (v === ym[0] ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></div>', 'w2');
     h += '</div>';
     if (u) {
-      var note = [u.sy, u.st, num(u.rp) ? 'Last resale in the tracker: ' + full(num(u.rp)) + (u.td ? ', ' + dday(u.td) : '') : ''].filter(Boolean).join(' · ');
+      var note = [u.sy, u.st].filter(Boolean).join(' · ');
       var m = P.src === 'price' || P.src === 'size' ? 'Emaar month from the DLD records' + (P.src === 'size' ? ' (every Emaar sale of this size was that month)' : '') + '.'
         : P.src === 'many' ? 'The DLD records have Emaar sales of this size in more than one month, so pick it: ' +
             P.opts.map(function (o) { return '<button class="chip2' + (o[0] === P.mon ? ' on' : '') + '" onclick="rpMon(\'' + o[0] + '\')">' + monLabel(o[0]) + (o[1] > 1 ? ' (' + o[1] + ')' : '') + '</button>'; }).join(' ')
@@ -123,14 +146,14 @@
         : P.src === 'typed' ? 'Month typed by you.'
         : 'No Emaar sale of this size is in the DLD records. Type the month.';
       var bn = !bedsOf(u) && P.beds ? ' Bedrooms from the DLD records.' : !P.beds ? ' Bedrooms are not in the tracker, so pick them.' : '';
-      h += '<div class="rp-note">' + (note ? esc(note) + '<br>' : '') + (P.opFrom ? '<b>' + esc(P.opFrom) + '</b><br>' : '') + m + bn + '</div>';
+      h += '<div class="rp-note">' + (note ? esc(note) + '<br>' : '') + (P.prTyped ? 'Resale price typed by you.' : esc(P.prFrom || '')) + '<br>' + (P.opFrom ? '<b>' + esc(P.opFrom) + '</b><br>' : '') + m + bn + '</div>';
     }
     h += '<div class="rp-go"><button class="btn btn-solid" id="rpRun" onclick="rpRun()">Run</button>' +
       '<a class="rp-own" onclick="rpOwn()">Write my own post</a></div>';
     box.innerHTML = h;
   }
   function pickUnit() {
-    P.unit = null; P.mon = ''; P.src = ''; P.opts = []; P.op = ''; P.beds = '';
+    P.unit = null; P.mon = ''; P.src = ''; P.opts = []; P.op = ''; P.beds = ''; P.price = ''; P.prFrom = ''; P.prTyped = false;
     if (!P.cl || !P.u) return draw();
     P.unit = units().filter(function (x) { return x.cl === P.cl && String(x.u) === String(P.u); })[0] || null;
     if (!P.unit) return draw();
@@ -140,7 +163,8 @@
     P.op = op ? full(op).replace('AED ', '') : '';
     P.opFrom = op ? '' : 'Original Price is empty for this villa in the tracker (row ' + P.unit.row + ').';
     P.beds = bedsOf(P.unit) ? String(bedsOf(P.unit)) : bedsOf({ beds: o.b }) ? String(bedsOf({ beds: o.b })) : '';
-    var go = function () { var r = emaarMonth(P.unit); P.mon = r.mon; P.src = r.src; P.opts = r.opts; if (!P.beds && r.beds) P.beds = String(r.beds); draw(); };
+    resaleFrom(o);
+    var go = function () { resaleFrom(o); var r = emaarMonth(P.unit); P.mon = r.mon; P.src = r.src; P.opts = r.opts; if (!P.beds && r.beds) P.beds = String(r.beds); draw(); };
     if (DL) go();
     else {
       P.src = 'wait'; draw();
@@ -153,6 +177,7 @@
   window.rpBd = function (v) { P.beds = v; };
   window.rpSet = function (k, v) {
     P[k] = v;
+    if (k === 'price') P.prTyped = true;
     if (k === 'mon' && P.src !== 'many') P.src = 'typed';
   };
   window.rpMon = function (v) { P.mon = v; draw(); };
