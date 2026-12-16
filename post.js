@@ -4,9 +4,8 @@
    DLD records (the month the first owner bought from Emaar), then the bot draws it as his
    usual Post poster. The same text comes back to copy as the caption.
 
-   The Emaar month is never guessed: DLD records carry no villa number, so a record counts only
-   when its cluster, plot and BUA match this villa and its price matches the original price
-   (or every Emaar sale of that size fell in the same month). Otherwise Baraa picks the month. */
+   The DLD records also fill the bedrooms when the tracker has none, and the resale price as
+   resaleFrom() says. (The Emaar month was dropped from the post on 16 Dec, at Baraa's ask.) */
 (function () {
   var MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var P = { cl: '', u: '', price: '', op: '', beds: '', mon: '', src: '', opts: [], unit: null, text: '' };
@@ -84,17 +83,13 @@
     if (!u) miss.push('the villa');
     if (!rp) miss.push('the resale price');
     if (!op) miss.push('the original price');
-    if (!P.mon) miss.push('the month it was bought from Emaar');
     if (u && !b) miss.push('the bedrooms');
     if (miss.length) return { err: 'Still to fill: ' + miss.join(', ') + '.' };
-    var months = monthsBetween(P.mon, today());
-    if (months < 1) return { err: 'The Emaar month is this month or later. Check it.' };
     var diff = rp - op, cost = op * 1.04, gain = rp - cost, gp = gain / cost * 100;
     var lines = [
       'A ' + b + '-bedroom ' + word(u.cl) + ' in ' + u.cl + ', has just resold for ' + full(rp) + '.',
       '',
-      'The first owner bought it from Emaar in ' + monLabel(P.mon) + ' for ' + full(op) + '. After ' + months + ' month' + (months === 1 ? '' : 's') +
-        ' they sold ' + pc(diff / op * 100) + ' ' + (diff >= 0 ? 'above' : 'below') + ' the original price, a difference of about ' + mm(diff) +
+      'The first owner bought it from Emaar for ' + full(op) + '. They sold ' + pc(diff / op * 100) + ' ' + (diff >= 0 ? 'above' : 'below') + ' the original price, a difference of about ' + mm(diff) +
         '. Including the 4% DLD fee paid at purchase, their total cost was about ' + mm(cost) + ', which means a ' + (gain >= 0 ? 'profit' : 'loss') +
         ' of roughly ' + mm(gain) + ' (' + (gain >= 0 ? '+' : '−') + pc(gp) + ').',
       '',
@@ -131,20 +126,10 @@
     h += cell('Resale price', '<input id="rpPr" inputmode="decimal" placeholder="e.g. 12.75M" value="' + esc(P.price) + '" oninput="rpSet(\'price\',this.value)">');
     h += cell('Bedrooms', sel('rpBd', ['3', '4', '5', '6', '7'], P.beds, '–', 'rpBd'));
     h += cell('Original price', '<input id="rpOp" inputmode="decimal" placeholder="AED" value="' + esc(P.op) + '" oninput="rpSet(\'op\',this.value)">');
-    var ym = P.mon ? P.mon.split('-') : ['', ''], yrs = [], y0 = +today().slice(0, 4);
-    for (var y = y0; y >= 2023; y--) yrs.push(String(y));
-    h += cell('Bought from Emaar', '<div class="rp-two"><select id="rpMm" onchange="rpMY()"><option value="">Month</option>' +
-      MON.map(function (n, i) { var v = (i < 9 ? '0' : '') + (i + 1); return '<option value="' + v + '"' + (v === ym[1] ? ' selected' : '') + '>' + n.slice(0, 3) + '</option>'; }).join('') +
-      '</select><select id="rpYy" onchange="rpMY()"><option value="">Year</option>' + yrs.map(function (v) { return '<option' + (v === ym[0] ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></div>', 'w2');
     h += '</div>';
     if (u) {
       var note = [u.sy, u.st].filter(Boolean).join(' · ');
-      var m = P.src === 'price' || P.src === 'size' ? 'Emaar month from the DLD records' + (P.src === 'size' ? ' (every Emaar sale of this size was that month)' : '') + '.'
-        : P.src === 'many' ? 'The DLD records have Emaar sales of this size in more than one month, so pick it: ' +
-            P.opts.map(function (o) { return '<button class="chip2' + (o[0] === P.mon ? ' on' : '') + '" onclick="rpMon(\'' + o[0] + '\')">' + monLabel(o[0]) + (o[1] > 1 ? ' (' + o[1] + ')' : '') + '</button>'; }).join(' ')
-        : P.src === 'wait' ? 'Looking in the DLD records…'
-        : P.src === 'typed' ? 'Month typed by you.'
-        : 'No Emaar sale of this size is in the DLD records. Type the month.';
+      var m = '';
       var bn = !bedsOf(u) && P.beds ? ' Bedrooms from the DLD records.' : !P.beds ? ' Bedrooms are not in the tracker, so pick them.' : '';
       h += '<div class="rp-note">' + (note ? esc(note) + '<br>' : '') + (P.prTyped ? 'Resale price typed by you.' : esc(P.prFrom || '')) + '<br>' + (P.opFrom ? '<b>' + esc(P.opFrom) + '</b><br>' : '') + m + bn + '</div>';
     }
