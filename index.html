@@ -878,6 +878,7 @@
     <div id="botPane">
     <div class="tchips" id="tChips" style="margin:0 0 12px"></div>
     <div class="eye" style="margin-bottom:8px">Bot Tools</div>
+    <div id="tPostBox" class="rp" style="display:none"></div>
     <div class="tbox" style="margin-bottom:16px"><textarea id="tq" rows="1" placeholder="e.g. palmiera 1 17" onfocus="tClear()" oninput="tFilled=false;tGrow()" onkeydown="tKey(event)"></textarea><button class="btn btn-solid" id="tRun" onclick="runTool()">Run</button></div>
     <div id="tOut"></div>
     </div>
@@ -890,7 +891,7 @@
   <div class="sheet" id="stepSheet"></div>
   <div class="toast" id="toast"></div>
   <label class="opt" id="deskWrap"><input type="checkbox" id="desktop"> Open in WhatsApp Desktop app</label>
-  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 20 · Look A</div></div>
+  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 21 · Look A</div></div>
 </div>
 
 <script src="config.js"></script>
@@ -1572,13 +1573,14 @@
   function toolEx(i) {
     var ex = TOOL_EX[i][1]; $('tq').value = ex;
     tPost = TOOL_EX[i][0] === 'Post'; $('tq').placeholder = tPost ? 'Title on the first line, then the post text' : 'e.g. palmiera 1 17'; tGrow();
+    if (window.postMode) postMode(tPost ? 'resale' : 'none');
     Array.prototype.forEach.call($('tChips').children, function (b, j) { b.className = 'chip2' + (j === i ? ' on' : ''); });
     tFilled = true;                                   // tapping the box clears an example
     if (ex === '/help') runTool();
   }
   var tFilled = false;
   function tClear() { if (tFilled) { tFilled = false; $('tq').value = ''; tGrow(); } }
-  function toolRun(text) { tab('tools'); tPost = false; $('tq').value = text; tGrow(); tFilled = false; runTool(); }
+  function toolRun(text) { tab('tools'); tPost = false; if (window.postMode) postMode('none'); $('tq').value = text; tGrow(); tFilled = false; runTool(); }
   function getTicket() {
     if (botT && botT.exp - Date.now() / 1000 > 60) return Promise.resolve(botT);
     return new Promise(function (ok, bad) {
@@ -2912,6 +2914,7 @@
 <script src="units.js"></script>
 <script src="clusters.js"></script>
 <script src="rental.js"></script>
+<script src="post.js"></script>
 <script>
   /* Look A: the phone shows the page name under the header */
   (function () {

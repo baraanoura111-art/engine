@@ -205,3 +205,19 @@ body.desk #mpSL { bottom:16px; }
 .mp-fg { margin-top:10px; } .mp-fl { font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
 .mp-fc { display:flex; flex-wrap:wrap; gap:6px; } .mp-fc .mp-f.none { color:var(--muted); }
 .mp-fclr { display:inline-block; margin-top:10px; font-size:12.5px; }
+
+/* Tools → Post: the resale transaction post */
+.rp { margin-bottom:16px; }
+.rp-g { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:8px 10px; max-width:820px; }
+.rp-f { min-width:0; } .rp-f.w2 { grid-column:span 2; }
+.rp-f label { display:block; font-size:9.5px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.rp-f input, .rp-f select { width:100%; box-sizing:border-box; padding:7px 10px; font-size:13px; height:38px; margin:0; }
+.rp-two { display:flex; gap:6px; } .rp-two select { flex:1; min-width:0; }
+.rp-note { font-size:12.5px; line-height:1.5; color:var(--muted); margin:10px 0 0; max-width:820px; }
+.rp-note .chip2 { margin:4px 4px 0 0; padding:5px 10px; min-height:0; font-size:12.5px; }
+.rp-go { display:flex; align-items:center; gap:16px; margin-top:12px; }
+.rp-go .btn { width:auto; margin:0; min-height:44px; padding:0 26px; }
+.rp-own { font-size:12.5px; color:var(--muted); text-decoration:underline; cursor:pointer; }
+.rp-cap pre { white-space:pre-wrap; font:inherit; font-size:13px; line-height:1.5; margin:6px 0 10px; }
+.rp-cap .btn { width:auto; margin:0; }
+@media (max-width:600px) { .rp-g { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
