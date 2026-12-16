@@ -17,6 +17,7 @@
   function key(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\b(villas?|the|address|palace)\b/g, '').replace(/\s+/g, ' ').trim(); }
   function num(v) { if (typeof v === 'number') return v; var n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : n; }
   function aed(v) {                         // "12.75m", "12,750,000", "AED 12.75M", "950k" → number
+    if (typeof v === 'number') return v;
     var t = String(v || '').toLowerCase().replace(/aed|,|\s/g, ''), m = t.match(/^([0-9]*\.?[0-9]+)(m|k)?$/);
     if (!m) return 0; var n = parseFloat(m[1]);
     return m[2] === 'm' ? n * 1e6 : m[2] === 'k' ? n * 1e3 : n < 1000 ? n * 1e6 : n;   // a bare 12.75 means millions
@@ -122,7 +123,7 @@
         : P.src === 'typed' ? 'Month typed by you.'
         : 'No Emaar sale of this size is in the DLD records. Type the month.';
       var bn = !bedsOf(u) && P.beds ? ' Bedrooms from the DLD records.' : !P.beds ? ' Bedrooms are not in the tracker, so pick them.' : '';
-      h += '<div class="rp-note">' + (note ? esc(note) + '<br>' : '') + m + bn + '</div>';
+      h += '<div class="rp-note">' + (note ? esc(note) + '<br>' : '') + (P.opFrom ? '<b>' + esc(P.opFrom) + '</b><br>' : '') + m + bn + '</div>';
     }
     h += '<div class="rp-go"><button class="btn btn-solid" id="rpRun" onclick="rpRun()">Run</button>' +
       '<a class="rp-own" onclick="rpOwn()">Write my own post</a></div>';
@@ -133,8 +134,12 @@
     if (!P.cl || !P.u) return draw();
     P.unit = units().filter(function (x) { return x.cl === P.cl && String(x.u) === String(P.u); })[0] || null;
     if (!P.unit) return draw();
-    P.op = num(P.unit.op) ? full(num(P.unit.op)).replace('AED ', '') : '';
-    P.beds = bedsOf(P.unit) ? String(bedsOf(P.unit)) : '';
+    // the tracker's Original Price column for this villa: from the unit book, or the same row as loaded for Contacts
+    var g = window.UXB && UXB.groupOf(P.unit.row), o = g && g.rows && g.rows[0] || {};
+    var op = aed(P.unit.op) || aed(o.op);
+    P.op = op ? full(op).replace('AED ', '') : '';
+    P.opFrom = op ? '' : 'Original Price is empty for this villa in the tracker (row ' + P.unit.row + ').';
+    P.beds = bedsOf(P.unit) ? String(bedsOf(P.unit)) : bedsOf({ beds: o.b }) ? String(bedsOf({ beds: o.b })) : '';
     var go = function () { var r = emaarMonth(P.unit); P.mon = r.mon; P.src = r.src; P.opts = r.opts; if (!P.beds && r.beds) P.beds = String(r.beds); draw(); };
     if (DL) go();
     else {
