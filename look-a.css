@@ -1,0 +1,286 @@
+/* =====================================================================
+ * Look A · Quiet luxury (chosen 15 Dec)
+ * One layer on top of the existing styles: calmer, clearer, same brand.
+ *   - one type scale: 32 / 20 / 17 / 15 / 13
+ *   - plain-case buttons (no spaced capitals), one solid button per area
+ *   - warm hairlines instead of green boxes, text at #B8AE9F or brighter
+ *   - 44 px tap targets, visible keyboard focus, amber for overdue
+ * Remove the <link> to this file to go back to the previous look.
+ * ===================================================================== */
+:root {
+  --box:#45403A;          /* borders of inputs and outline buttons (was a green #5D6C61) */
+  --line:#24211D;         /* hairlines between rows */
+  --amber:#D9A55B;        /* overdue */
+  --raise:#1B1915;        /* hover / selected row */
+}
+html, body { font-size:15px; font-weight:400; line-height:1.5; -webkit-font-smoothing:antialiased; }
+button, input, select, textarea { font-family:var(--body); }
+:focus-visible { outline:2px solid var(--sage); outline-offset:2px; }
+::selection { background:rgba(175,194,171,.3); }
+
+/* ---------- Buttons: plain case, calm weight ---------- */
+.btn, .mini, .chip2, .fbtn, .seg button, .tabs button, .st-go, .ci-c, .val-done a, .warn .wr button,
+.toast .undo, .ms-foot a, html .ux-tag, .uf-bm-a, .dk-pill, .pill, .tag, .tag-cb, .tag-st, .owns, .badge2, .emaar, .dnd {
+  text-transform:none; letter-spacing:0;
+}
+.btn { font:400 15px var(--body); min-height:48px; border-radius:12px; }
+.btn-line { font-size:15px; }
+.btn-solid { color:#0D0C0B; }
+.mini, a.mini { font:400 14px var(--body); border-radius:10px; }
+.act-row .mini, .act-row a.mini { font-size:14px; letter-spacing:0; }
+.chip2 { font-size:14px; border-radius:20px; }
+.fbtn { font-size:14px; }
+.seg button, .tabs button { font-size:14px; }
+.st-go { font-size:14px; }
+.pill { font-size:12px; padding:2px 9px; border-radius:10px; }
+.dk-pill { font-size:13px; }
+.mini .stp { font-size:11px; }
+
+/* ---------- Small labels: readable, not shouting ---------- */
+.eye, .kv span:first-child, .fgrid label.fl, .pv-l, .uf-h, .ow-h, .td-sec, .sect, .uf-more.td-dn, .val-grid label, .val-box label.fl, html .ux-l, .st-auto {
+  font-size:13px; letter-spacing:.04em; text-transform:none; font-weight:400;
+}
+.eye, .uf-h, .ow-h, .td-sec, .sect.sage, .st-auto { color:var(--sage); }
+.kv span:first-child, .fgrid label.fl, .pv-l, .val-grid label, .val-box label.fl, html .ux-l { color:var(--muted); }
+.sect { color:var(--amber); font-size:14px; margin:6px 0 4px; }
+.kv { font-size:15px; padding:9px 0; }
+
+/* ---------- Phone header: wordmark, page title, quiet count ---------- */
+.hdr { padding:6px 0 0; min-height:44px; }
+.hdr .logo svg { display:none; }
+.hdr .logo::before { content:'OASIS ENGINE'; font-size:13px; letter-spacing:.28em; color:var(--muted); line-height:44px; }
+.hdr-r .count { font-size:14px; font-weight:400; color:var(--muted); }
+.icon-btn { color:var(--muted); }
+.pg-t { margin:0 0 14px; font:400 32px/1.15 var(--body); letter-spacing:0; color:var(--ink); }
+.pg-t:empty { display:none; }
+body.desk .pg-t { display:none; }
+
+/* ---------- Search and filters ---------- */
+input.search, select { font-size:15px; background:var(--surface); border-color:transparent; }
+input.search:focus, select:focus { border-color:var(--sage); }
+.fbar { gap:8px; margin-bottom:12px; }
+.fbtn { border-color:var(--box); color:var(--ink); }
+.fpanel { background:var(--surface); border-color:var(--line); border-radius:14px; }
+.matched { font-size:13px; color:var(--muted); margin:4px 0 6px; }
+.list-note { font-size:13px; color:var(--muted); }
+
+/* ---------- Contacts list ---------- */
+.list { border-top:0; }
+.li { border-bottom:1px solid var(--line); }
+.li-row { padding:14px 0 14px; }
+.li-t .li-name, .li-name { font-size:17px; font-weight:400; line-height:1.3; }
+.li-sub { font-size:14px; color:var(--muted); margin-top:3px; }
+.li-spec { font-size:13px; color:var(--muted); opacity:1; }
+.li-ask { font-size:14px; }
+.nx { font-size:13px; color:var(--muted); }
+.nx.due { color:var(--sage); }
+.nx.late { color:var(--amber); }
+.nx.rep { color:#E3C98F; }
+.pill { border-color:var(--box); }
+.pill.mute { color:var(--muted); border-color:var(--line); }
+.act-row { gap:8px; margin-top:12px; }
+.act-row .mini, .act-row a.mini { height:44px; border-radius:12px; border-color:var(--box); }
+.act-row .mini.pri { background:var(--sage-btn); border-color:var(--sage-btn); color:#0D0C0B; }
+.act-row .mini.off { opacity:.5; }
+.li.sent .li-name { color:var(--muted); }
+
+/* Open owner on the phone: a calm card, not a glowing box */
+.li.open { background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:none; margin:12px -8px; padding:2px 14px 16px; }
+.li.open .li-name { color:var(--ink); font-size:20px; }
+.li.open .li-panel { border-top:1px solid var(--line); margin-top:14px; padding-top:6px; }
+.li.open .li-row .li-ask { display:none; }
+/* the four key numbers, as on the laptop: asking, original, plot, BUA */
+.li.open .dk-tiles { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:0; margin:6px 0 10px; border-top:1px solid var(--line); }
+.li.open .dk-tiles div { background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:12px 0; }
+.li.open .dk-tiles div:nth-child(even) { padding-left:14px; border-left:1px solid var(--line); }
+.li.open .dk-tiles span { font-size:13px; color:var(--muted); }
+.li.open .dk-tiles b { font-weight:300; font-size:21px; margin-top:2px; }
+.acc-h { min-height:52px; }
+.acc-h span { font-size:15px; letter-spacing:0; text-transform:none; color:var(--ink); font-weight:400; }
+.acc-h i { font-size:14px; }
+.acc-h i::after { color:var(--muted); }
+.hist, .panel-details, .val-box { background:var(--bg); border-color:var(--line); }
+.note, .ask-in, .cb-date input, .msg-edit, textarea { border-color:var(--box); }
+.dnd-note { font-size:14px; }
+
+/* ---------- Bottom tabs ---------- */
+.bnav { background:rgba(13,12,11,.97); border-top-color:var(--line); }
+.bnav button { font-size:12px; color:var(--muted); min-height:60px; }
+.bnav button.on { color:var(--ink); }
+.bnav button.on svg { color:var(--sage); }
+.bnav button.on::before { left:32%; right:32%; height:3px; background:var(--sage); }
+
+/* ---------- Sheets (send, steps, more) ---------- */
+.sheet { background:#141210; border-color:var(--line); border-radius:22px 22px 0 0; }
+.sheet h4 { font-size:20px; }
+.sheet .sub2 { font-size:14px; }
+.sheet-opt { min-height:64px; }
+.sheet-opt b { font-size:17px; } .sheet-opt span { font-size:13px; }
+.st-t b { font-size:16px; } .st-t span { font-size:13px; }
+.pv-in, .sheet textarea.pv-msg { font-size:15px; }
+.pv-hint { font-size:13px; }
+
+/* ---------- Pipeline stages and result tiles: numbers, not boxes ---------- */
+.stages { gap:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+.stage { background:none; border:0; border-left:1px solid var(--line); border-radius:0; padding:12px 4px; }
+.stage:first-child { border-left:0; }
+.stage b { font-size:24px; } .stage span { font-size:12px; letter-spacing:0; text-transform:none; }
+.stage.on { background:var(--raise); } .stage.on b, .stage.on span { color:var(--sage); }
+.kpi { background:none; border:0; border-top:1px solid var(--line); border-radius:0; }
+.kpi b { font-size:26px; } .kpi span { font-size:12px; letter-spacing:0; text-transform:none; }
+
+/* ---------- Lists elsewhere: leads, inquiries, to do, documents ---------- */
+.lead .ln, .inq-top b, .td-t, .doc .dn b, .lk a.go b, .ow-m b, .sr-t b { font-size:16px; }
+.lead .lm, .inq-top span, .doc .dn span, .lk a.go span, .ow-m span, .sr-i, .td-d { font-size:13px; }
+.inq-req, .lead .ld { font-size:14px; }
+.inq-b .mini, .lead .lb .mini, .sr-b .mini, .ow-a .mini, .doc .da .mini { height:44px; font-size:14px; }
+.td-chk { width:30px; height:30px; }
+.lk-tile a { background:var(--surface); border-color:var(--line); }
+.tres, .inq-form, .uf-c { border-color:var(--line); }
+
+/* ---------- Empty states and errors ---------- */
+.state { background:none; border:1px dashed var(--line); border-radius:16px; padding:40px 18px; font-size:15px; }
+.state b { font-size:20px; font-weight:400; }
+
+/* ---------- Feedback ---------- */
+.toast { font-size:14px; letter-spacing:0; }
+.toast:not(:empty) { left:16px; right:16px; width:auto; max-width:408px; border-radius:14px; background:#1F1C18; border:1px solid var(--line); color:var(--ink); padding:10px 14px; }
+.toast .undo { font-size:14px; }
+.btn, .mini, .chip2, .qchip, .stage, .hs, .hp-r, .li, .acc-h { transition:background-color .15s, border-color .15s, color .15s; }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+
+/* ---------- Laptop ---------- */
+body.desk .dnav { background:#0F0E0C; border-right-color:var(--line); }
+body.desk .dnav a { font-size:15px; height:42px; }
+body.desk .dnav a.on { background:var(--surface); border-color:transparent; }
+body.desk .dnav a i { background:none; color:var(--sage); font-size:13px; padding:0; }
+body.desk .dn-foot { font-size:13px; }
+body.desk .wrap { padding:36px 44px 48px; }
+body.desk .toast:not(:empty) { left:calc(220px + 44px); right:auto; width:420px; }
+
+/* Home: greeting, a quiet strip of numbers, then the day's lists */
+body.desk #homeView { max-width:1320px; }
+.hm-top { margin:0 0 26px; }
+.hm-d { font-size:14px; letter-spacing:0; text-transform:none; color:var(--muted); }
+.hm-h { margin:4px 0 0; font:300 40px/1.15 var(--body); }
+.hm-stats { background:none; border:0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); border-radius:0; margin-bottom:30px; }
+.hs { padding:18px 22px; border-left-color:var(--line); }
+.hs b { font:300 36px var(--body); }
+.hs span { font-size:14px; }
+.hs.hot b { color:var(--sage); }
+.hs:not(:disabled):hover { background:var(--raise); }
+.hm-grid { gap:36px; }
+.hm-col { gap:30px; }
+.hp { background:none; border:0; border-radius:0; overflow:visible; }
+.hp h3 { padding:0 0 10px; font-size:20px; font-weight:400; border-bottom:1px solid var(--line); }
+.hp h3 em { background:none; color:var(--sage); font-size:15px; padding:0; margin-left:10px; }
+.hp h3 a { font-size:14px; color:var(--sage); }
+.hp-r { padding:13px 4px; border-bottom:1px solid var(--line); border-radius:0; }
+.hp-r b { font-size:16px; } .hp-r span { font-size:14px; }
+.hp-r:hover, .hp-td:hover { background:var(--raise); }
+.hp-b .mini { height:40px; font-size:14px; min-width:96px; }
+.hp-add { padding:12px 0; } .hp-add input { height:44px; font-size:15px; background:var(--surface); border-color:transparent; }
+.hp-td { padding:11px 4px; font-size:15px; }
+.hp-e { padding:14px 4px; font-size:14px; }
+.hp-more { padding:10px 4px; font-size:14px; }
+
+/* Contacts on the laptop: list on the left, the open owner on the right */
+body.desk #list .li, body.desk #pipeView .li { background:none; border:0; border-bottom:1px solid var(--line); border-radius:0; margin:0; padding:0 12px 2px; }
+body.desk #list .li + .li, body.desk #pipeView .li + .li { border-top:0; }
+body.desk #list .li:hover, body.desk #pipeView .li:hover { background:var(--raise); border-color:var(--line); }
+body.desk #list .li.open, body.desk #pipeView .li.open { background:var(--surface); border:0; border-bottom:1px solid var(--line); box-shadow:inset 3px 0 0 var(--sage); margin:0; padding:0 12px 2px; }
+body.desk .li .li-t .li-name { font-size:17px; }
+body.desk .li.open .li-name { font-size:17px; }
+body.desk .li.open .li-panel { background:var(--bg); border-left-color:var(--line); padding:0 44px 60px; }
+body.desk .li.open .dk-tiles { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border-top:1px solid var(--line); margin:22px 0 18px; }
+body.desk .li.open .dk-tiles div { padding:14px 18px; border-left:1px solid var(--line); }
+body.desk .li.open .dk-tiles div:first-child { border-left:0; padding-left:0; }
+body.desk .li.open .dk-tiles div:nth-child(even) { padding-left:18px; }
+body.desk .li.open .dk-tiles b { font-size:24px; }
+body.desk .dk-head { background:rgba(13,12,11,.97); margin:0 -44px; padding:30px 44px 20px; border-bottom-color:var(--line); }
+.dk-eye { font-size:14px; }
+.dk-head h2 { font:300 34px/1.15 var(--body); margin:6px 0 4px; }
+.dk-meta { font-size:15px; }
+body.desk .dk-head .act-row .mini { height:48px; font-size:15px; }
+body.desk .li-panel .acc-h span { font-size:16px; }
+#dkEmpty b { font-size:24px; }
+
+/* version line under the sign-in name, so an update is easy to confirm */
+.foot .ver { margin-top:4px; font-size:11px; color:var(--muted); opacity:.7; text-transform:none; letter-spacing:0; }
+
+/* laptop side menu: the list scrolls inside the menu on shorter screens, so the last items are never hidden under the footer */
+body.desk .dnav { padding-bottom:132px; }
+body.desk .dn-tiles { flex:1 1 auto; min-height:0; overflow-y:auto; scrollbar-width:none; }
+body.desk .dn-tiles::-webkit-scrollbar { display:none; }
+body.desk .dn-foot { margin-top:12px; }
+@media (max-height:900px) { body.desk .dnav a { height:36px; } body.desk .dn-brand { padding-bottom:16px; } }
+/* home number strip: labels can wrap without lifting their number out of line */
+.hs { display:flex; flex-direction:column; justify-content:flex-start; }
+.hs span { line-height:1.3; }
+
+/* ===== Compact pass (15 Dec): same look, smaller type and tighter spacing so more fits on screen ===== */
+html, body { font-size:14px; }
+.btn { font-size:14px; min-height:42px; } .btn-line { font-size:14px; }
+.mini, a.mini, .act-row .mini, .act-row a.mini { font-size:13px; }
+.chip2, .fbtn, .seg button, .tabs button, .st-go { font-size:13px; }
+.eye, .kv span:first-child, .fgrid label.fl, .pv-l, .uf-h, .ow-h, .td-sec, .uf-more.td-dn, .val-grid label, .val-box label.fl, html .ux-l, .st-auto { font-size:12px; }
+.sect { font-size:13px; } .kv { font-size:14px; padding:7px 0; }
+input.search, select { font-size:14px; }
+.pg-t { font-size:24px; margin-bottom:10px; }
+.li-row { padding:11px 0; }
+.li-t .li-name, .li-name { font-size:15.5px; } .li-sub { font-size:13px; } .li-spec, .nx { font-size:12px; } .li-ask { font-size:13px; }
+.act-row .mini, .act-row a.mini { height:38px; border-radius:10px; }
+.li.open .li-name { font-size:17px; }
+.li.open .dk-tiles div { padding:9px 0; }
+.li.open .dk-tiles span { font-size:12px; }
+.li.open .dk-tiles b { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.acc-h { min-height:44px; } .acc-h span { font-size:14px; } .acc-h i { font-size:13px; }
+.bnav button { min-height:56px; }
+.sheet h4 { font-size:18px; } .sheet .sub2 { font-size:13px; }
+.sheet-opt { min-height:54px; } .sheet-opt b { font-size:15px; } .sheet-opt span { font-size:12px; }
+.st-t b { font-size:15px; } .pv-in, .sheet textarea.pv-msg { font-size:14px; }
+.stage { padding:10px 4px; } .stage b { font-size:20px; } .kpi b { font-size:20px; }
+.lead .ln, .inq-top b, .td-t, .doc .dn b, .lk a.go b, .ow-m b, .sr-t b { font-size:14.5px; }
+.lead .lm, .inq-top span, .doc .dn span, .lk a.go span, .ow-m span, .sr-i, .td-d { font-size:12px; }
+.inq-req, .lead .ld { font-size:13px; }
+.inq-b .mini, .lead .lb .mini, .sr-b .mini, .ow-a .mini, .doc .da .mini { height:36px; font-size:13px; }
+.td-chk { width:24px; height:24px; }
+.state { padding:28px 16px; font-size:14px; } .state b { font-size:17px; }
+.toast, .toast .undo { font-size:13px; }
+/* laptop */
+body.desk .dnav a { font-size:14px; height:38px; }
+body.desk .wrap { padding:26px 32px 40px; }
+.hm-top { margin-bottom:18px; } .hm-h { font-size:30px; }
+.hs { padding:12px 18px; } .hs b { font-size:26px; } .hs span { font-size:12.5px; }
+.hm-stats { margin-bottom:22px; } .hm-grid { gap:28px; } .hm-col { gap:22px; }
+.hp h3 { font-size:16px; padding-bottom:8px; } .hp h3 em { font-size:13px; } .hp h3 a { font-size:13px; }
+.hp-r { padding:9px 4px; } .hp-r b { font-size:14.5px; } .hp-r span { font-size:12.5px; }
+.hp-b .mini { height:32px; font-size:13px; min-width:80px; }
+.hp-add { padding:8px 0; } .hp-add input { height:38px; font-size:14px; }
+.hp-td { padding:8px 4px; font-size:14px; } .hp-e, .hp-more { padding:9px 4px; font-size:13px; }
+body.desk .li .li-t .li-name, body.desk .li.open .li-name { font-size:15.5px; }
+body.desk .li.open .li-panel { padding:0 32px 48px; }
+body.desk .dk-head { margin:0 -32px; padding:18px 32px 14px; }
+.dk-eye { font-size:12.5px; } .dk-head h2 { font-size:24px; margin:4px 0 2px; } .dk-meta { font-size:13.5px; }
+body.desk .dk-head .act-row .mini { height:38px; font-size:14px; }
+body.desk .li.open .dk-tiles { margin:12px 0; }
+body.desk .li.open .dk-tiles div { padding:9px 14px; }
+body.desk .li.open .dk-tiles b { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body.desk .li-panel .acc-h span { font-size:14px; }
+#dkEmpty b { font-size:19px; }
+
+/* laptop side menu (15 Dec): every item shows without scrolling; the bottom keeps only "Signed in as … · Log out".
+   Refresh and the WhatsApp Desktop switch moved to the top of Home. */
+body.desk .dn-foot { display:none; }
+body.desk .wrap > .foot { font-size:0; letter-spacing:0; bottom:18px; }
+body.desk .wrap > .foot b, body.desk .wrap > .foot .ver { display:none; }
+body.desk .wrap > .foot #who { font-size:12.5px; margin:0; }
+body.desk .dnav { padding-bottom:56px; }
+body.desk .dn-tiles { flex:0 0 auto; overflow:visible; gap:2px; }
+body.desk .dn-brand { padding-bottom:18px; }
+@media (max-height:900px) { body.desk .dnav { padding-top:18px; } body.desk .dnav a { height:34px; } body.desk .dn-brand { padding-bottom:12px; } body.desk .dn-brand .logo svg { width:128px; } }
+@media (max-height:760px) { body.desk .dnav a { height:30px; font-size:13.5px; } body.desk .dn-brand span { display:none; } }
+.hm-tools { display:flex; align-items:center; gap:16px; font-size:13px; color:var(--muted); }
+.hm-tools label { display:flex; align-items:center; gap:7px; cursor:pointer; }
+.hm-tools input { accent-color:var(--sage); margin:0; }
+.hm-tools .mini { height:32px; padding:0 14px; }
