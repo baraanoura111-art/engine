@@ -234,7 +234,7 @@
   }
   function dayPanel(d, its) {
     return '<div class="cal-day"><div class="cal-dh"><b>' + esc(dayName(d)) + '</b><button class="chip2" onclick="calNew(\'' + d + '\')">+ Add</button></div>' +
-      (its.length ? its.map(row).join('') : '<div class="cal-empty">Nothing on this day.</div>') + '</div>';
+      (its.length ? its.map(function (it) { return row(it); }).join('') : '<div class="cal-empty">Nothing on this day.</div>') + '</div>';
   }
   function overdue(list) {
     var t = today(), late = list.filter(function (it) { return it.type === 'todo' && !it.done && it.end < t; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
@@ -258,7 +258,7 @@
     for (var d = t; d <= until; d = addDays(d, 1)) {
       var its = onDay(list, d).filter(function (it) { return it.start === d || d === t; });   // a holiday that spans days shows on its first day
       if (!its.length) continue; n++;
-      html += '<div class="cal-day"><div class="cal-dh"><b>' + esc(dayName(d)) + '</b><button class="chip2" onclick="calNew(\'' + d + '\')">+ Add</button></div>' + its.map(row).join('') + '</div>';
+      html += '<div class="cal-day"><div class="cal-dh"><b>' + esc(dayName(d)) + '</b><button class="chip2" onclick="calNew(\'' + d + '\')">+ Add</button></div>' + its.map(function (it) { return row(it); }).join('') + '</div>';
     }
     if (!n) html += '<div class="cal-day"><div class="cal-empty">Nothing in the next 90 days. Tap + New to add a viewing, meeting, holiday or task.</div></div>';
     return '<div class="cal-list">' + html + '</div>';
@@ -288,28 +288,27 @@
       return '<button class="cal-f' + (t[0] === ty ? ' on' : '') + '" onclick="calType(\'' + t[0] + '\')"><i class="cal-dot t-' + t[0] + '"></i>' + t[1] + '</button>';
     }).join('') + '</div>';
     h += '<div class="cal-fg">';
+    var when = fld('Date', inp('date', 'date')) + fld('Time', inp('time', 'time')) + fld('Until', inp('endTime', 'time'));
     if (ty === 'viewing') {
       var cl = clusters();
-      h += fld('Cluster', '<select id="cf_cl" onchange="calF(\'cl\',this.value);calF(\'u\',\'\');calRefill()"><option value="">Pick</option>' +
+      h += when + fld('Cluster', '<select id="cf_cl" onchange="calF(\'cl\',this.value);calF(\'u\',\'\');calRefill()"><option value="">Pick</option>' +
         cl.map(function (c) { return '<option' + (c === e.cl ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
-        (e.cl && cl.indexOf(e.cl) < 0 ? '<option selected>' + esc(e.cl) + '</option>' : '') + '</select>');
+        (e.cl && cl.indexOf(e.cl) < 0 ? '<option selected>' + esc(e.cl) + '</option>' : '') + '</select>', 'h');
       var vs = e.cl ? villas(e.cl) : [];
       h += fld('Villa', vs.length ? '<select id="cf_u" onchange="calF(\'u\',this.value)"><option value="">Pick</option>' +
-        vs.map(function (v) { return '<option' + (v.u === String(e.u) ? ' selected' : '') + '>' + esc(v.u) + '</option>'; }).join('') + '</select>' : inp('u', 'text', 'Villa no.'));
-      h += fld('Client', inp('who', 'text', 'Name')) + fld('Client phone', inp('phone', 'tel', 'Optional'));
-      h += fld('Date', inp('date', 'date')) + fld('Time', inp('time', 'time')) + fld('Until', inp('endTime', 'time'));
+        vs.map(function (v) { return '<option' + (v.u === String(e.u) ? ' selected' : '') + '>' + esc(v.u) + '</option>'; }).join('') + '</select>' : inp('u', 'text', 'Villa no.'), 'h');
+      h += fld('Client', inp('who', 'text', 'Name'), 'h') + fld('Client phone', inp('phone', 'tel', 'Optional'), 'h');
     } else if (ty === 'meeting') {
-      h += fld('Title', inp('title', 'text', 'e.g. Meeting with the developer'), 'w2') + fld('With', inp('who', 'text', 'Optional')) + fld('Place', inp('place', 'text', 'Optional'));
-      h += fld('Date', inp('date', 'date')) + fld('Time', inp('time', 'time')) + fld('Until', inp('endTime', 'time'));
+      h += fld('Title', inp('title', 'text', 'e.g. Meeting with the developer'), 'w2') + when + fld('With', inp('who', 'text', 'Optional'), 'h') + fld('Place', inp('place', 'text', 'Optional'), 'h');
     } else if (ty === 'holiday') {
-      h += fld('Title', inp('title', 'text', 'Holiday'), 'w2') + fld('From', inp('date', 'date')) + fld('To', inp('end', 'date'));
+      h += fld('Title', inp('title', 'text', 'Holiday'), 'w2') + fld('From', inp('date', 'date'), 'h') + fld('To', inp('end', 'date'), 'h');
     } else if (ty === 'custom') {
-      h += fld('Title', inp('title', 'text', 'What is it?'), 'w2') + fld('Date', inp('date', 'date')) + fld('Ends', inp('end', 'date')) +
-        fld('Time', inp('time', 'time')) + fld('Until', inp('endTime', 'time'));
+      h += fld('Title', inp('title', 'text', 'What is it?'), 'w2') + fld('Date', inp('date', 'date'), 'h') + fld('Ends', inp('end', 'date'), 'h') +
+        fld('Time', inp('time', 'time'), 'h') + fld('Until', inp('endTime', 'time'), 'h');
     } else {
       if (isNew && !e.todo) h += fld('Task', inp('title', 'text', 'What needs doing?'), 'w2');
       else h += fld('Task', '<div class="cal-ro">' + esc((todoOf(e.todo) || {}).t || e.title) + '</div>', 'w2');
-      h += fld('Due', inp('date', 'date'));
+      h += fld('Due', inp('date', 'date'), 'h');
     }
     if (ty !== 'todo') h += fld('Notes', '<textarea id="cf_notes" rows="2" oninput="calF(\'notes\',this.value)" placeholder="Optional">' + esc(e.notes || '') + '</textarea>', 'w2');
     h += '</div><div class="cal-msg" id="cf_msg"></div>';
