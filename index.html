@@ -892,7 +892,7 @@
   <div class="sheet" id="stepSheet"></div>
   <div class="toast" id="toast"></div>
   <label class="opt" id="deskWrap"><input type="checkbox" id="desktop"> Open in WhatsApp Desktop app</label>
-  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 26 · Look A</div></div>
+  <div class="foot"><b>baraanoura.com</b> · @baraa.oasis<div id="who"></div><div class="ver">Version 27 · Look A</div></div>
 </div>
 
 <script src="config.js"></script>
@@ -2918,11 +2918,12 @@
 <script src="rental.js"></script>
 <script src="post.js"></script>
 <script src="picks.js"></script>
+<script src="calendar.js"></script>
 <script>
   /* Look A: the phone shows the page name under the header */
   (function () {
     var NAMES = { list: 'Contacts', one: 'Contacts', pipe: 'Pipeline', leads: 'Leads', inq: 'Inquiries', tools: 'Tools', todo: 'To do', res: 'Results',
-                  own: 'All owners', unit: 'Unit', deal: 'Deals', map: 'Map', clus: 'PPSF', rent: 'Rental', home: 'Home' };
+                  own: 'All owners', unit: 'Unit', deal: 'Deals', map: 'Map', clus: 'PPSF', rent: 'Rental', cal: 'Calendar', home: 'Home' };
     var base = window.tab;
     window.tab = function (t) { var r = base.apply(this, arguments); var h = document.getElementById('pgT'); if (h) h.textContent = NAMES[t] || ''; return r; };
   })();
