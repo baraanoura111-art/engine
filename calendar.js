@@ -360,7 +360,7 @@
     if (ty === 'holiday') { e.time = ''; e.endTime = ''; }
     if (ty === 'viewing') {
       var v = villas(e.cl).filter(function (x) { return x.u === String(e.u); })[0]; e.row = v ? v.row : (e.row || '');
-      e.title = 'Viewing · ' + e.cl + (e.u ? ' ' + e.u : '');
+      e.title = 'Viewing · ' + e.cl + (e.u ? ' - Villa ' + e.u : '');
     }
     var isNew = FORM.isNew, lastType = isNew ? ty : FORM.lastType;
     calClose(); FORM = { lastType: lastType };
